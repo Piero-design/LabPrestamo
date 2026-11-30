@@ -35,6 +35,9 @@ async function showView(view) {
     activeView = view;
     document.querySelectorAll('.view').forEach(el => el.hidden = el.id !== view);
     document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+    if (view === 'dashboard') await loadDashboard();
+    if (view === 'maintenance') await loadMaintenance();
+    if (view === 'audit') await loadAudit();
     if (view === 'catalog') await loadEquipment(false);
     if (view === 'equipment') await inventory();
     if (view === 'mine' || view === 'manage') await loadReservations();
@@ -143,3 +146,40 @@ document.addEventListener('click', event => {
 });
 $('#today').textContent = new Date().toLocaleDateString('es-PE',{dateStyle:'long'});
 (async () => { try { await token(); await signedIn(); } catch { showLogin(); } })();
+
+
+async function loadDashboard() {
+    const d = await api('/admin/dashboard');
+    const items = [
+        [d.equipmentTotal,'Equipos registrados'],[d.equipmentOperational,'Operativos'],
+        [d.equipmentMaintenance,'En mantenimiento'],[d.pendingReservations,'Solicitudes pendientes'],
+        [d.activeLoans,'Préstamos activos'],[d.overdueLoans,'Préstamos vencidos'],[d.openIncidents,'Incidencias abiertas']
+    ];
+    $('#dashboard-stats').innerHTML = items.map(([v,l])=>`<div class="stat"><strong>${v}</strong><span>${l}</span></div>`).join('');
+}
+async function loadMaintenance() {
+    const rows = await api('/maintenance');
+    $('#maintenance-list').innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>Equipo</th><th>Incidencia</th><th>Prioridad</th><th>Estado</th><th>Reportado por</th><th>Acción</th></tr></thead><tbody>${rows.map(r=>`<tr><td><strong>${escapeHtml(r.CODE)} · ${escapeHtml(r.EQUIPMENT_NAME)}</strong></td><td>${escapeHtml(r.TITLE)}<small>${escapeHtml(r.DESCRIPTION)}</small>${r.RESOLUTION?'<small>Resolución: '+escapeHtml(r.RESOLUTION)+'</small>':''}</td><td>${statusPill(r.PRIORITY)}</td><td>${statusPill(r.STATUS)}</td><td>${escapeHtml(r.REPORTER_NAME)}<small>${dateText(r.CREATED_AT)}</small></td><td>${user.ROLE==='ENCARGADO' && r.STATUS!=='RESUELTO'?`<button data-maintenance="${r.ID}" data-next="${r.STATUS==='ABIERTO'?'EN_PROCESO':'RESUELTO'}">${r.STATUS==='ABIERTO'?'Iniciar':'Resolver'}</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay incidencias registradas.</div>';
+}
+async function reportIncident() {
+    const items = await api('/equipment');
+    openModal('Reportar incidencia', `<label>Equipo<select name="equipmentId" required>${items.map(e=>`<option value="${e.ID}">${escapeHtml(e.CODE)} · ${escapeHtml(e.NAME)}</option>`).join('')}</select></label><label>Título<input name="title" maxlength="140" required></label><label>Descripción<textarea name="description" maxlength="1000" required rows="4"></textarea></label><label>Prioridad<select name="priority"><option>BAJA</option><option selected>MEDIA</option><option>ALTA</option><option>CRITICA</option></select></label>`, async form => {
+        await api('/maintenance',{equipmentId:Number(form.get('equipmentId')),title:form.get('title'),description:form.get('description'),priority:form.get('priority')});
+    });
+}
+async function updateIncident(id,next) {
+    let resolution = '';
+    if(next==='RESUELTO') resolution = prompt('Describe la solución aplicada:') || '';
+    if(next==='RESUELTO' && !resolution.trim()) return;
+    await api(`/admin/maintenance/${id}`,{status:next,resolution});
+    notify('Incidencia actualizada.'); await loadMaintenance();
+}
+async function loadAudit() {
+    const rows = await api('/admin/audit');
+    $('#audit-list').innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Detalle</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${dateText(r.CREATED_AT)}</td><td>${escapeHtml(r.USERNAME)}</td><td>${escapeHtml(r.ACTION)}</td><td>${escapeHtml(r.ENTITY_TYPE)} #${escapeHtml(r.ENTITY_ID)}</td><td>${escapeHtml(r.DETAIL)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aún no hay eventos de auditoría.</div>';
+}
+$('#new-incident').onclick = () => reportIncident();
+document.addEventListener('click', event => {
+    const b = event.target.closest('button'); if (!b) return;
+    if (b.dataset.maintenance) updateIncident(Number(b.dataset.maintenance),b.dataset.next).catch(e=>notify(e.message,true));
+});

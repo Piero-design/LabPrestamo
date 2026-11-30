@@ -136,4 +136,62 @@ public class LabService {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Acción inválida.");
         }
     }
+
+
+    private void audit(String username, String action, String type, Object id, String detail) {
+        db.update("INSERT INTO audit_event(username,action,entity_type,entity_id,detail) VALUES (?,?,?,?,?)",
+            username, action, type, id == null ? null : String.valueOf(id), detail);
+    }
+
+    public Map<String,Object> dashboard() {
+        return Map.of(
+            "equipmentTotal", db.queryForObject("SELECT COUNT(*) FROM equipment", Integer.class),
+            "equipmentOperational", db.queryForObject("SELECT COUNT(*) FROM equipment WHERE state='OPERATIVO'", Integer.class),
+            "equipmentMaintenance", db.queryForObject("SELECT COUNT(*) FROM equipment WHERE state='MANTENIMIENTO'", Integer.class),
+            "pendingReservations", db.queryForObject("SELECT COUNT(*) FROM reservation WHERE status='PENDIENTE'", Integer.class),
+            "activeLoans", db.queryForObject("SELECT COUNT(*) FROM reservation WHERE status='PRESTADO'", Integer.class),
+            "overdueLoans", db.queryForObject("SELECT COUNT(*) FROM reservation WHERE status='PRESTADO' AND ends_at<CURRENT_TIMESTAMP", Integer.class),
+            "openIncidents", db.queryForObject("SELECT COUNT(*) FROM maintenance_ticket WHERE status<>'RESUELTO'", Integer.class)
+        );
+    }
+
+    @Transactional
+    public void createMaintenance(String username, long equipmentId, String title, String description, String priority) {
+        title = required(title,140); description = required(description,1000);
+        if (!List.of("BAJA","MEDIA","ALTA","CRITICA").contains(priority == null ? "" : priority))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Prioridad inválida.");
+        one("SELECT id FROM equipment WHERE id=? FOR UPDATE", equipmentId);
+        var key = db.queryForObject("SELECT COUNT(*) FROM maintenance_ticket WHERE equipment_id=? AND status<>'RESUELTO'", Integer.class, equipmentId);
+        if (key != null && key > 0) conflict("Este equipo ya tiene una incidencia abierta.");
+        db.update("INSERT INTO maintenance_ticket(equipment_id,reported_by,title,description,priority,status) VALUES (?,?,?,?,?,'ABIERTO')",
+            equipmentId, username, title, description, priority);
+        db.update("UPDATE equipment SET state='MANTENIMIENTO' WHERE id=?", equipmentId);
+        audit(username,"CREAR_INCIDENCIA","EQUIPO",equipmentId,title);
+    }
+
+    public List<Map<String,Object>> maintenanceTickets() {
+        return db.queryForList("SELECT m.*,e.code,e.name AS equipment_name,u.name AS reporter_name FROM maintenance_ticket m JOIN equipment e ON e.id=m.equipment_id JOIN app_user u ON u.username=m.reported_by ORDER BY m.created_at DESC");
+    }
+
+    @Transactional
+    public void updateMaintenance(long id, String username, String status, String resolution) {
+        var original = one("SELECT equipment_id FROM maintenance_ticket WHERE id=?",id);
+        one("SELECT id FROM equipment WHERE id=? FOR UPDATE",original.get("EQUIPMENT_ID"));
+        var ticket = one("SELECT * FROM maintenance_ticket WHERE id=? FOR UPDATE",id);
+        if ("RESUELTO".equals(ticket.get("STATUS"))) conflict("La incidencia ya está resuelta; registra una nueva si corresponde.");
+        if (!List.of("ABIERTO","EN_PROCESO","RESUELTO").contains(status == null ? "" : status))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado de incidencia inválido.");
+        if (status.equals("RESUELTO")) {
+            resolution = required(resolution,1000);
+            db.update("UPDATE maintenance_ticket SET status=?,resolution=?,closed_at=CURRENT_TIMESTAMP WHERE id=?",status,resolution,id);
+            long equipmentId = ((Number)ticket.get("EQUIPMENT_ID")).longValue();
+            int open = db.queryForObject("SELECT COUNT(*) FROM maintenance_ticket WHERE equipment_id=? AND id<>? AND status<>'RESUELTO'",Integer.class,equipmentId,id);
+            if (open == 0) db.update("UPDATE equipment SET state='OPERATIVO' WHERE id=?",equipmentId);
+        } else db.update("UPDATE maintenance_ticket SET status=? WHERE id=?",status,id);
+        audit(username,"ACTUALIZAR_INCIDENCIA","INCIDENCIA",id,status);
+    }
+
+    public List<Map<String,Object>> auditEvents() {
+        return db.queryForList("SELECT id,username,action,entity_type,entity_id,detail,created_at FROM audit_event ORDER BY created_at DESC LIMIT 200");
+    }
 }

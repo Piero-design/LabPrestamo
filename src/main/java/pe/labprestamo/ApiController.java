@@ -22,11 +22,22 @@ public class ApiController {
     public record EquipmentInput(Long id,String code,String name,String category,String state) {}
     public record ReservationInput(long equipmentId,LocalDateTime start,LocalDateTime end,String reason) {}
     public record ActionInput(String note,boolean damaged) {}
+    public record MaintenanceInput(long equipmentId,String title,String description,String priority) {}
+    public record MaintenanceUpdate(String status,String resolution) {}
 
     @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"header",token.getHeaderName()); }
     @GetMapping("/me") Map<String,Object> me(Authentication auth) {
         return db.queryForMap("SELECT username,name,role FROM app_user WHERE username=?",auth.getName());
     }
+    @GetMapping("/admin/dashboard") Map<String,Object> dashboard() { return service.dashboard(); }
+    @GetMapping("/maintenance") List<Map<String,Object>> maintenance() { return service.maintenanceTickets(); }
+    @PostMapping("/maintenance") void createMaintenance(@RequestBody MaintenanceInput input,Authentication auth) {
+        service.createMaintenance(auth.getName(),input.equipmentId(),input.title(),input.description(),input.priority());
+    }
+    @PostMapping("/admin/maintenance/{id}") void updateMaintenance(@PathVariable long id,@RequestBody MaintenanceUpdate input,Authentication auth) {
+        service.updateMaintenance(id,auth.getName(),input.status(),input.resolution());
+    }
+    @GetMapping("/admin/audit") List<Map<String,Object>> audit() { return service.auditEvents(); }
     @GetMapping("/equipment") List<Map<String,Object>> equipment(@RequestParam(required=false) LocalDateTime start,@RequestParam(required=false) LocalDateTime end) { return service.equipment(start,end); }
     @PostMapping("/admin/equipment") void equipment(@RequestBody EquipmentInput input) { service.saveEquipment(input.id(),input.code(),input.name(),input.category(),input.state()); }
     @GetMapping("/reservations") List<Map<String,Object>> reservations(Authentication auth) { return service.reservations(auth.getName()); }

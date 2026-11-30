@@ -1,4 +1,6 @@
-# LabPréstamo
+# LabPréstamo Plus
+
+Ampliación del 30/11/2026: panel de indicadores, incidencias y mantenimiento, y auditoría del ciclo de incidencias. [Instalación y ejecución](INSTRUCCIONES_EJECUCION.md).
 
 Aplicación web académica para reservar equipos de un laboratorio y gestionar su entrega y devolución. Incluye los dos roles, el flujo de préstamos y los diez requisitos funcionales propuestos.
 
@@ -81,6 +83,6 @@ Los archivos de `data/` están excluidos de Git. Para respaldar, detener la app 
 
 ## Estado académico
 
-La aplicación incluye una suite inicial de ocho pruebas Selenium para G09, ejecutable con `./selenium.sh`. Véase [la guía de ejecución y datos](guias/G09/README.md). Las pruebas unitarias de negocio y las pruebas JMeter corresponden a las siguientes etapas. Los objetivos de rendimiento, usabilidad y cobertura todavía deben medirse. G05 requiere además SVN aunque el proyecto se comparta mediante GitHub. Los documentos originales describen la propuesta del primer entregable y conservan su fecha. La implementación actual usa H2 local y corresponde a una etapa posterior.
+La aplicación incluye una suite inicial de ocho pruebas Selenium para G09, ejecutable con `./selenium.sh`. Véase [la guía de ejecución y datos](guias/G09/README.md). G07 incorpora 41 pruebas unitarias y seis comprobaciones SQL, con 98,61 % de cobertura de LabService. G08 conserva carga, estrés y pico completos; la estabilidad fue detenida a unos 5 minutos y falta repetir los 15 minutos requeridos. Los informes incluyen espacios para capturas. La usabilidad sigue pendiente de una evaluación específica. G05 requiere además SVN aunque el proyecto se comparta mediante GitHub. Los documentos originales describen la propuesta del primer entregable y conservan su fecha. La implementación actual usa H2 local y corresponde a una etapa posterior.
 
 Se empleó asistencia de IA para elaborar la propuesta, mockups e implementación. El equipo debe validar el alcance con el docente y ejecutar las nueve guías con evidencias propias.

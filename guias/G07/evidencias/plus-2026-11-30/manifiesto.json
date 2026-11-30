@@ -1,0 +1,21 @@
+{
+  "fecha": "2026-11-30",
+  "sha256": {
+    "src/main/java/pe/labprestamo/DemoData.java": "2d06c9ed222e653093a6d0ff2c467b801348b2f9cf666aba76b3831d3616dabb",
+    "src/main/java/pe/labprestamo/SecurityConfig.java": "97ed3ad3a1b0e072274f92d481bd7234e987cb7625d158d40fb79a02d167416b",
+    "src/main/java/pe/labprestamo/Application.java": "eb41ea0c54e0ac467e4b80938d6b388abfbbe567b36ac33a90486d706f3a4b45",
+    "src/main/java/pe/labprestamo/LabService.java": "28f962cc73230496c85f63ff25c1568783f1a5fcdec904514816df275ddb6e4d",
+    "src/main/java/pe/labprestamo/ApiController.java": "cbbc598dda6cd5ea5f33de703d860f625414cc6b02088b335f32a5e522fc7514",
+    "src/main/resources/schema.sql": "9d0ef767b550b52c07278a7a1bf3b2675fe8becccec3946944d0b622f79c1c94",
+    "src/main/resources/static/index.html": "99a571727172c46b6d91e3a8848c41e80037a4b2f3a14de35a44cafbcc2f0aef",
+    "src/main/resources/static/style.css": "8fe90eeb0c796bf99c791dec31dfa4c89d07170908dd2734d9f8d3eef249faa3",
+    "src/main/resources/static/app.js": "53ffe5f04f3adce2da1ddbf3314d471409c02f8fa75b31e98e3f9384a6ceb879",
+    "src/test/java/pe/labprestamo/AvailabilitySqlTest.java": "03f115e7893670f740d4637e8f316c51aff0535db2aca9b5777e2ba0b80381f1",
+    "src/test/java/pe/labprestamo/LoanTest.java": "3a68f94652becbf9e524b4dac226b9d7c5cdec6625035fe16d38d4792b1d6295",
+    "src/test/java/pe/labprestamo/SeleniumIT.java": "a1f222b7022df315bd8c08162d6c14eb782be11978c4f84d3181194d445276bb",
+    "src/test/java/pe/labprestamo/MaintenanceSqlTest.java": "644b3c1dff499852284a75d2ea2693841c3105b0ebaed7b2c647be13cdd85246",
+    "src/test/java/pe/labprestamo/EquipmentTest.java": "88a5e8fb9bf2d8a5b62d7ca004151a4f52925f3c3d0c0b75fd72a11f8afb5a20",
+    "src/test/java/pe/labprestamo/ReservationTest.java": "4d53b1107f428f4d5ec0f4a6af680f1bfe4bc4e208b75b372b6b83b213938a6f",
+    "src/test/java/pe/labprestamo/BusinessTestSupport.java": "b87621ed83238e66172d3fd387e3218f2c89c1883b96f5c0930b09ab5d1e8136"
+  }
+}
