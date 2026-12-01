@@ -35,6 +35,9 @@ async function showView(view) {
     activeView = view;
     document.querySelectorAll('.view').forEach(el => el.hidden = el.id !== view);
     document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+    if (view === 'calendar') await loadCalendar();
+    if (view === 'alerts') await loadAlerts();
+    if (view === 'renewals') await loadRenewals();
     if (view === 'dashboard') await loadDashboard();
     if (view === 'maintenance') await loadMaintenance();
     if (view === 'audit') await loadAudit();
@@ -80,6 +83,7 @@ function rowsHtml(rows, actions = false) {
         const overdue = r.STATUS === 'PRESTADO' && new Date(r.ENDS_AT) < new Date();
         let buttons = '';
         if (actions && activeView === 'mine' && ['PENDIENTE','APROBADA'].includes(r.STATUS) && new Date(r.STARTS_AT)>new Date()) buttons = `<button class="secondary" data-action="cancel" data-id="${r.ID}">Cancelar</button>`;
+        if (actions && activeView === 'mine' && r.STATUS === 'PRESTADO' && new Date(r.ENDS_AT)>new Date()) buttons += `<button data-renew="${r.ID}" data-end="${escapeHtml(r.ENDS_AT)}">Solicitar renovación</button>`;
         if (actions && activeView === 'manage') {
             if (r.STATUS === 'PENDIENTE') buttons = `<button data-action="approve" data-id="${r.ID}">Aprobar</button><button class="danger" data-action="reject" data-id="${r.ID}">Rechazar</button>`;
             if (r.STATUS === 'APROBADA') buttons = `<button data-action="deliver" data-id="${r.ID}">Registrar entrega</button>`;
@@ -105,11 +109,11 @@ function action(id, action) {
 }
 async function inventory() {
     equipment = await api('/equipment');
-    $('#inventory').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Código</th><th>Equipo</th><th>Categoría</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${equipment.map(e=>`<tr><td>${escapeHtml(e.CODE)}</td><td>${escapeHtml(e.NAME)}</td><td>${escapeHtml(e.CATEGORY)}</td><td>${statusPill(e.STATE)}</td><td><button class="secondary" data-edit="${e.ID}">Editar</button></td></tr>`).join('')}</tbody></table></div>`;
+    $('#inventory').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Código</th><th>Equipo</th><th>Categoría</th><th>Ubicación / serie</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${equipment.map(e=>`<tr><td>${escapeHtml(e.CODE)}</td><td>${escapeHtml(e.NAME)}</td><td>${escapeHtml(e.CATEGORY)}</td><td>${escapeHtml(e.LOCATION)}<small>${escapeHtml(e.SERIAL_NUMBER)}</small></td><td>${statusPill(e.STATE)}</td><td><button class="secondary" data-edit="${e.ID}">Editar</button><button class="secondary" data-history="${e.ID}">Historial</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 function editEquipment(id) {
     const e = equipment.find(e=>e.ID===id) || {};
-    openModal(id ? 'Editar equipo' : 'Agregar equipo', `<label>Código<input name="code" maxlength="40" value="${escapeHtml(e.CODE)}" required></label><label>Nombre<input name="name" maxlength="120" value="${escapeHtml(e.NAME)}" required></label><label>Categoría<input name="category" maxlength="80" value="${escapeHtml(e.CATEGORY)}" required></label><label>Estado<select name="state"><option ${e.STATE==='OPERATIVO'?'selected':''}>OPERATIVO</option><option ${e.STATE==='MANTENIMIENTO'?'selected':''}>MANTENIMIENTO</option></select></label>`, async form => api('/admin/equipment',{id:id || null,...Object.fromEntries(form)}));
+    openModal(id ? 'Editar equipo' : 'Agregar equipo', `<label>Código<input name="code" maxlength="40" value="${escapeHtml(e.CODE)}" required></label><label>Nombre<input name="name" maxlength="120" value="${escapeHtml(e.NAME)}" required></label><label>Categoría<input name="category" maxlength="80" value="${escapeHtml(e.CATEGORY)}" required></label><label>Ubicación<input name="location" maxlength="120" value="${escapeHtml(e.LOCATION)}"></label><label>Número de serie<input name="serialNumber" maxlength="100" value="${escapeHtml(e.SERIAL_NUMBER)}"></label><label>Estado<select name="state"><option ${e.STATE==='OPERATIVO'?'selected':''}>OPERATIVO</option><option ${e.STATE==='MANTENIMIENTO'?'selected':''}>MANTENIMIENTO</option></select></label>`, async form => api('/admin/equipment',{id:id || null,...Object.fromEntries(form)}));
 }
 async function loadReport() {
     const query = new URLSearchParams();
@@ -182,4 +186,44 @@ $('#new-incident').onclick = () => reportIncident();
 document.addEventListener('click', event => {
     const b = event.target.closest('button'); if (!b) return;
     if (b.dataset.maintenance) updateIncident(Number(b.dataset.maintenance),b.dataset.next).catch(e=>notify(e.message,true));
+});
+
+function localDate(date) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`; }
+$('#calendar-date').value=localDate(new Date());
+$('#calendar-filter').onsubmit=e=>{e.preventDefault();loadCalendar().catch(e=>notify(e.message,true));};
+async function loadCalendar(){
+ const from=$('#calendar-date').value;
+ const events=await api('/calendar?from='+encodeURIComponent(from));
+ $('#calendar-grid').innerHTML=Array.from({length:7},(_,i)=>{
+  const start=new Date(from+'T00:00:00');start.setDate(start.getDate()+i);const end=new Date(start);end.setDate(end.getDate()+1);
+  const rows=events.filter(e=>new Date(e.STARTS_AT)<end&&new Date(e.ENDS_AT)>start);
+  return `<article class="calendar-day"><h2>${escapeHtml(start.toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'short'}))}</h2>${rows.map(e=>`<div class="calendar-event"><strong>${escapeHtml(e.CODE)} · ${escapeHtml(e.NAME)}</strong><small>${dateText(e.STARTS_AT)} → ${dateText(e.ENDS_AT)}</small>${statusPill(e.STATUS)}</div>`).join('')||'<p class="muted">Sin reservas en este día.</p>'}<button class="secondary" data-plan="${localDate(start)}">Consultar horario</button></article>`;
+ }).join('');
+}
+async function loadAlerts(){
+ const rows=await api('/alerts');
+ $('#alerts-list').innerHTML=rows.map(r=>`<article class="alert-item">${statusPill(r.kind)}<p>${escapeHtml(r.message)}</p></article>`).join('')||'<div class="empty">No tienes alertas por ahora.</div>';
+}
+async function loadRenewals(){
+ const admin=user.ROLE==='ENCARGADO';const rows=await api(admin?'/admin/renewals':'/renewals');
+ $('#renewals-list').innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Equipo / préstamo</th><th>Fin solicitado</th><th>Estado</th><th>Decisión</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(r.CODE)} · #${r.RESERVATION_ID}</td><td>${dateText(r.REQUESTED_END)}</td><td>${statusPill(r.STATUS)}</td><td>${escapeHtml(r.DECISION_NOTE)}${admin&&r.STATUS==='PENDIENTE'?`<button data-decide-renew="${r.ID}" data-approve="true">Aprobar</button><button class="danger" data-decide-renew="${r.ID}" data-approve="false">Rechazar</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay renovaciones solicitadas.</div>';
+}
+function requestRenewal(id,end){
+ openModal('Solicitar renovación',`<p>Fin actual: ${dateText(end)}</p><label>Nuevo fin<input type="datetime-local" name="end" required></label>`,async f=>api(`/reservations/${id}/renew`,Object.fromEntries(f)));
+}
+function decideRenewal(id,approve){
+ openModal(approve?'Aprobar renovación':'Rechazar renovación','<label>Motivo de la decisión<textarea name="note" maxlength="500" required></textarea></label>',async f=>api(`/admin/renewals/${id}`,{approve,note:f.get('note')}));
+}
+async function equipmentHistory(id){
+ const h=await api(`/admin/equipment/${id}/history`);
+ $('#modal-title').textContent='Historial · '+h.equipment.CODE;
+ $('#modal-form').innerHTML=`<h3>Préstamos y devoluciones</h3>${h.loans.map(r=>`<p>#${r.ID} · ${escapeHtml(r.student_name||r.STUDENT_NAME)} · ${statusPill(r.STATUS)}<small>${dateText(r.STARTS_AT)} → ${dateText(r.ENDS_AT)}</small><small>${escapeHtml(r.INITIAL_CONDITION)} ${escapeHtml(r.FINAL_CONDITION)}</small></p>`).join('')||'<p>Sin préstamos.</p>'}<h3>Incidencias</h3>${h.incidents.map(t=>`<p>${escapeHtml(t.TITLE)} · ${statusPill(t.STATUS)}<small>${escapeHtml(t.RESOLUTION)}</small></p>`).join('')||'<p>Sin incidencias.</p>'}`;
+ $('#modal-form').onsubmit=e=>e.preventDefault();$('#modal').showModal();
+}
+document.addEventListener('click',event=>{
+ const b=event.target.closest('button');if(!b)return;
+ if(b.dataset.renew)requestRenewal(Number(b.dataset.renew),b.dataset.end);
+ if(b.dataset.decideRenew)decideRenewal(Number(b.dataset.decideRenew),b.dataset.approve==='true');
+ if(b.dataset.history)equipmentHistory(Number(b.dataset.history)).catch(e=>notify(e.message,true));
+ if(b.dataset.plan){showView('catalog').then(()=>{const f=$('#availability');f.elements.start.value=b.dataset.plan+'T09:00';f.elements.end.value=b.dataset.plan+'T10:00';return loadEquipment(true);}).catch(e=>notify(e.message,true));}
 });

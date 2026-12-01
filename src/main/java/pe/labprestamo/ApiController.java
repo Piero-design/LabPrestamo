@@ -17,13 +17,24 @@ import org.springframework.http.ResponseEntity;
 @RequestMapping("/api")
 public class ApiController {
     private final LabService service;
+    private final PlanningService planning;
     private final JdbcTemplate db;
-    public ApiController(LabService service, JdbcTemplate db) { this.service=service; this.db=db; }
-    public record EquipmentInput(Long id,String code,String name,String category,String state) {}
+    public ApiController(LabService service, JdbcTemplate db, PlanningService planning) { this.service=service; this.db=db; this.planning=planning; }
+    public record EquipmentInput(Long id,String code,String name,String category,String state,String location,String serialNumber) {}
     public record ReservationInput(long equipmentId,LocalDateTime start,LocalDateTime end,String reason) {}
     public record ActionInput(String note,boolean damaged) {}
     public record MaintenanceInput(long equipmentId,String title,String description,String priority) {}
     public record MaintenanceUpdate(String status,String resolution) {}
+
+    public record RenewalInput(LocalDateTime end) {}
+    public record RenewalDecision(boolean approve,String note) {}
+    @GetMapping("/calendar") Object calendar(@RequestParam LocalDate from) { return planning.calendar(from); }
+    @GetMapping("/alerts") Object alerts(Authentication auth) { return planning.alerts(auth.getName()); }
+    @GetMapping("/renewals") Object renewals(Authentication auth) { return planning.renewals(auth.getName()); }
+    @PostMapping("/reservations/{id}/renew") void renew(@PathVariable long id,@RequestBody RenewalInput input,Authentication auth) { planning.request(id,auth.getName(),input.end()); }
+    @GetMapping("/admin/renewals") Object allRenewals() { return planning.renewals(null); }
+    @PostMapping("/admin/renewals/{id}") void decideRenewal(@PathVariable long id,@RequestBody RenewalDecision input,Authentication auth) { planning.decide(id,auth.getName(),input.approve(),input.note()); }
+    @GetMapping("/admin/equipment/{id}/history") Object history(@PathVariable long id) { return planning.history(id); }
 
     @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"header",token.getHeaderName()); }
     @GetMapping("/me") Map<String,Object> me(Authentication auth) {
@@ -39,7 +50,7 @@ public class ApiController {
     }
     @GetMapping("/admin/audit") List<Map<String,Object>> audit() { return service.auditEvents(); }
     @GetMapping("/equipment") List<Map<String,Object>> equipment(@RequestParam(required=false) LocalDateTime start,@RequestParam(required=false) LocalDateTime end) { return service.equipment(start,end); }
-    @PostMapping("/admin/equipment") void equipment(@RequestBody EquipmentInput input) { service.saveEquipment(input.id(),input.code(),input.name(),input.category(),input.state()); }
+    @PostMapping("/admin/equipment") void equipment(@RequestBody EquipmentInput input) { planning.saveEquipment(input.id(),input.code(),input.name(),input.category(),input.state(),input.location(),input.serialNumber()); }
     @GetMapping("/reservations") List<Map<String,Object>> reservations(Authentication auth) { return service.reservations(auth.getName()); }
     @PostMapping("/reservations") void reserve(@RequestBody ReservationInput input,Authentication auth) { service.reserve(auth.getName(),input.equipmentId(),input.start(),input.end(),input.reason()); }
     @PostMapping("/reservations/{id}/cancel") void cancel(@PathVariable long id,Authentication auth) { service.transition(id,"cancel",auth.getName(),false,"",false); }
