@@ -1,0 +1,74 @@
+name: Validar lanzador de Windows
+
+on:
+  push:
+    paths:
+      - "entregables/recuperacion-labprestamo/LabPrestamo_Recuperacion/**"
+      - ".github/workflows/validar-lanzador-windows.yml"
+  pull_request:
+    paths:
+      - "entregables/recuperacion-labprestamo/LabPrestamo_Recuperacion/**"
+      - ".github/workflows/validar-lanzador-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar-bat:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Copiar archivos a una ruta con espacios
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP "Lab Prestamo Windows test"
+          New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+          Copy-Item `
+            -Path "entregables/recuperacion-labprestamo/LabPrestamo_Recuperacion/*" `
+            -Destination $testDir `
+            -Recurse `
+            -Force
+
+      - name: Probar CSV válido desde fuera de la carpeta
+        shell: cmd
+        working-directory: ${{ runner.temp }}
+        run: |
+          call "%RUNNER_TEMP%\Lab Prestamo Windows test\prueba.bat" > valid.out 2>&1
+          set "actual=%ERRORLEVEL%"
+          type valid.out
+          if not "%actual%"=="0" exit /b 1
+          findstr /C:"BAC: 5500.00" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"PV:  4400.00" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"EV:  3550.00" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"AC:  4150.00" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"SV:  -850.00" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"CV:  -600.00" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"SPI: 0.81" valid.out >nul
+          if errorlevel 1 exit /b 1
+          findstr /C:"CPI: 0.86" valid.out >nul
+          if errorlevel 1 exit /b 1
+
+      - name: Rechazar CSV inválido con código 2
+        shell: cmd
+        working-directory: ${{ runner.temp }}
+        run: |
+          call "%RUNNER_TEMP%\Lab Prestamo Windows test\prueba.bat" invalido.csv > invalid.out 2>&1
+          set "actual=%ERRORLEVEL%"
+          type invalid.out
+          if not "%actual%"=="2" exit /b 1
+          findstr /C:"pct_aceptado debe estar entre 0 y 100" invalid.out >nul
+          if errorlevel 1 exit /b 1

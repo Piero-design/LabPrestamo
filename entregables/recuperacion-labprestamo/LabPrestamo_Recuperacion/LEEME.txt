@@ -1,0 +1,58 @@
+ENTREGA DE RECUPERACION - LABPRESTAMO
+
+IMPORTANTE: el archivo ZIP se entrega con un nombre neutro porque no se
+proporcionaron los apellidos y nombres del estudiante. Renombre el ZIP como
+Apellido_Nombre_Recuperacion.zip antes de presentarlo. No cambie el nombre
+de los archivos contenidos ni la carpeta interior.
+
+CONTENIDO
+- control.py: cálculo de valor ganado, solo con biblioteca estándar de Python 3.
+- caso.csv: escenario de control al cierre del día 7.
+- invalido.csv: escenario de prueba con un porcentaje fuera de rango.
+- prueba.bat: lanzador para Windows; sin argumento usa caso.csv.
+- Informe_tecnico.doc: informe técnico, máximo tres páginas.
+- Sustentacion.pptx: presentación de tres diapositivas. Se conserva .pptx
+  porque no hay conversor compatible con el formato binario antiguo .ppt en
+  este entorno; el formato solicitado se anota como limitación de empaque.
+
+REQUISITOS
+- Windows con Python 3 instalado y disponible con el comando "python".
+- Otras plataformas: Python 3.9 o posterior; ejecutar el script directamente.
+- Los CSV deben ser UTF-8, separados por comas, con encabezado exacto:
+  id,bac,pct_plan,pct_aceptado,ac
+
+EJECUCION EN WINDOWS
+Desde esta carpeta:
+  prueba.bat
+  prueba.bat invalido.csv
+
+El primer comando procesa caso.csv; el segundo procesa invalido.csv.
+El script y el caso predeterminado se resuelven desde la carpeta del lanzador.
+El lanzador cambia temporalmente a esa carpeta; los argumentos relativos se
+resuelven desde allí y las rutas absolutas también son admitidas. Las rutas
+con espacios están entrecomilladas internamente por el lanzador.
+
+EJECUCION DIRECTA
+  python control.py caso.csv
+  python control.py invalido.csv
+  python3 control.py caso.csv
+
+RESULTADO ESPERADO PARA caso.csv
+  BAC: 5500.00
+  PV:  4400.00
+  EV:  3550.00
+  AC:  4150.00
+  SV:  -850.00
+  CV:  -600.00
+  SPI: 0.81
+  CPI: 0.86
+Código de salida: 0.
+
+RESULTADO ESPERADO PARA invalido.csv
+  Error: fila 3: pct_aceptado debe estar entre 0 y 100
+Código de salida: 2 (distinto de cero).
+
+Los índices de fila cuentan el encabezado como fila 1. Divisores cero producen
+"No aplica". El programa también rechaza encabezados incorrectos, campos
+faltantes o sobrantes, identificadores vacíos o duplicados, importes negativos,
+valores no numéricos, porcentajes fuera de 0..100 y CSV mal formado.
