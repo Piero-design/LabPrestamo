@@ -56,3 +56,9 @@ Los índices de fila cuentan el encabezado como fila 1. Divisores cero producen
 "No aplica". El programa también rechaza encabezados incorrectos, campos
 faltantes o sobrantes, identificadores vacíos o duplicados, importes negativos,
 valores no numéricos, porcentajes fuera de 0..100 y CSV mal formado.
+
+VALIDACION WINDOWS (GITHUB ACTIONS)
+El workflow .github/workflows/validar-lanzador-windows.yml terminó correctamente
+en Windows (run 47201719827). Copió los archivos a una ruta con espacios y
+ejecutó el BAT desde fuera de esa carpeta: caso.csv devolvió los indicadores
+esperados con código 0; invalido.csv rechazó pct_aceptado=125 con código 2.
