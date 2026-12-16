@@ -70,3 +70,11 @@ La última columna vincula cada criterio con las tareas que lo implementan o ver
 | R12 | AC-12.4 | WaitlistService | P-12.4 | Verificar acción, entidad, id textual, actor y detalle de alta, ambas bajas y conversión | T04, T06, T07, T15, T17 |
 | R12 | AC-12.5 | LabService | P-12.5 | Medir /api/reservations con actividad de cola, degradación máxima 10 % frente a G08 o máximo 200 ms sin referencia | T18 |
 | R12 | AC-12.6 | WaitlistService | P-12.6 | Revisar llamadas públicas y ausencia de predicado RF-05 duplicado | T02, T04, T07, T14, T17 |
+
+## Implementación por tarea
+
+Usar la columna de tareas para cruzar cada criterio con los métodos reales. Clases en src/main/java/pe/labprestamo y pruebas en src/test/java/pe/labprestamo. Cobertura parcial hasta cerrar las demás tareas asociadas.
+
+| Tarea | Archivos y métodos | Pruebas ejecutadas |
+|---|---|---|
+| T01 | src/main/resources/schema.sql · waitlist_entry, waitlist_notification, índices AC-10.3 · pom.xml | WaitlistSchemaTest.repeatableSchema |

@@ -21,7 +21,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
 
 ## 1. Base de datos
 
-- [ ] **T01 · Preparar el esquema H2 y las pruebas aisladas**
+- [x] **T01 · Preparar el esquema H2 y las pruebas aisladas**
 
   - **Requisitos** R10.
   - **Criterios** AC-10.1, AC-10.2, AC-10.3, AC-10.4, AC-10.5.

@@ -13,3 +13,5 @@ Cero fallos, errores u omisiones. JAVA_HOME heredado apuntaba a una instalación
 ## Cambios y justificación por commit local
 
 Cada entrada corresponde al commit identificado por su tarea en el historial Git de este archivo. Los totales incrementales incluyen la regresión unitaria y SQL.
+
+- **T01** · preservar datos con esquema idempotente y claves de lista. Maven test, 56 pruebas correctas, sin errores ni omisiones. WaitlistSchemaTest.repeatableSchema.
