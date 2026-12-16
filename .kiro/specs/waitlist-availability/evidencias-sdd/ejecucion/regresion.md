@@ -39,3 +39,5 @@ En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. Selen
 - **T09** · usar identidad de sesión y limitar el historial y las acciones al titular. Maven test, 79 pruebas correctas, sin errores ni omisiones. WaitlistControllerTest.sessionOwnsEntry, invalidAndUnknown, notificationOwnerOnly y WaitlistSecurityTest.csrfAndRoles.
 
 - **T10** · separar gestión administrativa y exigir conversión con prioridad. Maven test, 80 pruebas correctas, sin errores ni omisiones. WaitlistControllerTest.adminCannotSkipPriority y WaitlistSecurityTest.csrfAndRoles.
+
+- **T11** · exponer solo conteos en catálogo y anexar avisos propios sin alterar alertas anteriores. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistProjectionTest.aggregateOnly, appendOwnUnreadOnly con EXPLAIN de H2.

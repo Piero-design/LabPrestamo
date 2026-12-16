@@ -41,9 +41,18 @@ public class LabService {
     public List<Map<String, Object>> equipment(LocalDateTime start, LocalDateTime end) {
         if (start == null && end == null) return db.queryForList("SELECT * FROM equipment ORDER BY code");
         interval(start, end);
-        return db.queryForList("SELECT e.*, (e.state='OPERATIVO' AND NOT EXISTS (" +
-            AvailabilityPolicy.blockers("e.id","?","?") + ")) AS available FROM equipment e ORDER BY e.code",
-            end, start);
+        String sql = """
+            SELECT catalog.*, (NOT catalog.available AND catalog."waitlist_count">0) AS "has_waitlist"
+            FROM (
+                SELECT e.*, (e.state='OPERATIVO' AND NOT EXISTS (%s)) AS available,
+                       COALESCE(w.total,0) AS "waitlist_count"
+                FROM equipment e LEFT JOIN (
+                    SELECT equipment_id,COUNT(*) total FROM waitlist_entry
+                    WHERE status='ACTIVA' AND starts_at<? AND ends_at>? GROUP BY equipment_id
+                ) w ON e.id=w.equipment_id
+            ) catalog ORDER BY catalog.code
+            """.formatted(AvailabilityPolicy.blockers("e.id","?","?"));
+        return db.queryForList(sql,end,start,end,start);
     }
 
     @Transactional

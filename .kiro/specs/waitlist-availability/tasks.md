@@ -117,7 +117,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Probar GET y los POST cancel y convert bajo /api/admin/waitlist/entries con ambos roles. Verificar orden, nombres diferenciados, motivo y rechazo por turno.
   - **Cierre** Solo ENCARGADO recibe datos globales y puede mutar. GET devuelve 200, baja 204 y conversión 201 con reservation_id. Un intento fuera de turno devuelve 409.
 
-- [ ] **T11 · Extender catálogo y alertas existentes**
+- [x] **T11 · Extender catálogo y alertas existentes**
 
   - **Requisitos** R6, R8, R11, R12.
   - **Criterios** AC-6.3, AC-6.4, AC-8.1, AC-8.2, AC-8.3, AC-11.1, AC-11.2, AC-11.3, AC-12.3.

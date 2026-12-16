@@ -13,7 +13,12 @@ import org.springframework.http.HttpStatus;
 public class PlanningService {
  private final JdbcTemplate db;
  private final LabService lab;
- public PlanningService(JdbcTemplate db,LabService lab){this.db=db;this.lab=lab;}
+ private final WaitlistQueries waitlist;
+ public PlanningService(JdbcTemplate db,LabService lab,WaitlistQueries waitlist){
+  this.db=db;
+  this.lab=lab;
+  this.waitlist=waitlist;
+ }
  private Map<String,Object> one(String sql,Object... args){var rows=db.queryForList(sql,args);if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Registro no encontrado.");return rows.get(0);}
  private void conflict(String message){throw new ResponseStatusException(HttpStatus.CONFLICT,message);}
  private Map<String,Object> lockLoan(long id){
@@ -65,6 +70,7 @@ public class PlanningService {
   }
   for(var n:renewals(username))result.add(Map.of("message","Renovación #"+n.get("ID")+": "+n.get("STATUS"),"kind","RENOVACION"));
   for(var t:db.queryForList("SELECT id,title FROM maintenance_ticket WHERE reported_by=? AND status='RESUELTO'",username))result.add(Map.of("message","Incidencia resuelta: "+t.get("TITLE"),"kind","MANTENIMIENTO"));
+  result.addAll(waitlist.unread(username));
   return result;
  }
  @Transactional public void saveEquipment(Long id,String code,String name,String category,String state,String location,String serial){

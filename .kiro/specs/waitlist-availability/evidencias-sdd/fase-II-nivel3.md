@@ -87,3 +87,4 @@ Usar la columna de tareas para cruzar cada criterio con los métodos reales. Cla
 | T08 | SecurityConfig.java · security | WaitlistSecurityTest.publicAndAnonymous, csrfAndRoles |
 | T09 | WaitlistController.java · enlist, history, fields, cancel, read | WaitlistControllerTest.sessionOwnsEntry, invalidAndUnknown, notificationOwnerOnly y WaitlistSecurityTest.csrfAndRoles |
 | T10 | WaitlistController.java · all, cancelAsAdmin, convert | WaitlistControllerTest.adminCannotSkipPriority y WaitlistSecurityTest.csrfAndRoles |
+| T11 | LabService.java · equipment. PlanningService.java · alerts. WaitlistQueries.java · unread, UNREAD | WaitlistProjectionTest.aggregateOnly, appendOwnUnreadOnly con EXPLAIN de H2 |
