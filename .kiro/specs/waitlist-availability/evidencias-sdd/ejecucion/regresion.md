@@ -33,3 +33,5 @@ La compilación limpia con Java 17 pasó 74 pruebas, incluidas las 55 originales
 En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. SeleniumIT.validReservation, línea 107, agotó 15 segundos al buscar #my-reservations tbody después de confirmar el guardado. Se reprodujo el mismo timeout en una copia aislada de dd56ce07 con `./selenium.sh -B -Dit.test=SeleniumIT#validReservation`. La última ejecución completa de T07 pasó 74/74 y 8/8 sin cambiar la interfaz ni la prueba. Intermitencia previa pendiente de diagnóstico, causa sin confirmar.
 
 - **T07** · revalidar prioridad y disponibilidad en la misma transacción para evitar conversiones fuera de turno. Maven test, 74 pruebas correctas, sin errores ni omisiones. WaitlistConversionTest.tiesAndPreviousNoticeCannotOverridePriority, blockedEarlierAndContiguousDoNotCompete, rejectsMissingCancelledMaintenanceAndExpired, failedAuditRollsBackReservationAndLink.
+
+- **T08** · distinguir sesión ausente de rol o CSRF inválidos en la lista. Maven test, 76 pruebas correctas, sin errores ni omisiones. WaitlistSecurityTest.publicAndAnonymous, csrfAndRoles.

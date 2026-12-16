@@ -84,3 +84,4 @@ Usar la columna de tareas para cruzar cada criterio con los métodos reales. Cla
 | T05 | WaitlistNotifier.java · reevaluateInterval, reevaluateAll, notifyEligible. WaitlistQueries.java · unread. WaitlistService.java · markRead | WaitlistNotificationTest.mandatoryAndReadOnce, competitorsOutsideEventAndRollback |
 | T06 | WaitlistService.java · lockEntry, cancelByStudent, cancelByAdmin, cancel, hasPriority | WaitlistCancellationTest.ownershipBeforeStatusAndRecalculation, adminFreesTwoIntervals, noNoticeForBlockedOrSecondary |
 | T07 | WaitlistService.java · convert, requireFuture, lockEntry, hasPriority, audit. LabService.java · occupied, reserveAndReturnId | WaitlistConversionTest.tiesAndPreviousNoticeCannotOverridePriority, blockedEarlierAndContiguousDoNotCompete, rejectsMissingCancelledMaintenanceAndExpired, failedAuditRollsBackReservationAndLink |
+| T08 | SecurityConfig.java · security | WaitlistSecurityTest.publicAndAnonymous, csrfAndRoles |

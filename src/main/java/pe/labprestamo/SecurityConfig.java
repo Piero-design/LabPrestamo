@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Configuration
 public class SecurityConfig {
@@ -26,6 +27,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> auth
             .requestMatchers("/", "/index.html", "/app.js", "/style.css", "/api/csrf", "/error").permitAll()
             .requestMatchers("/api/admin/**").hasRole("ENCARGADO")
+            .requestMatchers("/api/waitlist/**").hasRole("ESTUDIANTE")
             .anyRequest().authenticated())
             .formLogin(form -> form.loginProcessingUrl("/api/login")
                 .successHandler((req, res, auth) -> res.setStatus(204))
@@ -34,7 +36,13 @@ public class SecurityConfig {
                 .logoutSuccessHandler((req, res, auth) -> res.setStatus(204)))
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((req, res, ex) -> res.sendError(401))
-                .accessDeniedHandler((req, res, ex) -> res.sendError(403)));
+                .accessDeniedHandler((req, res, ex) -> {
+                    // CSRF can reject a POST before anonymous authentication runs.
+                    String path = req.getRequestURI().substring(req.getContextPath().length());
+                    boolean waitlist = path.startsWith("/api/waitlist/") || path.startsWith("/api/admin/waitlist/");
+                    boolean missingSession = SecurityContextHolder.getContext().getAuthentication() == null;
+                    res.sendError(waitlist && missingSession ? 401 : 403);
+                }));
         return http.build();
     }
 }

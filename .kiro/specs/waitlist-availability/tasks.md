@@ -88,7 +88,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
 
 ## 3. Seguridad
 
-- [ ] **T08 · Restringir rutas por sesión, rol y CSRF**
+- [x] **T08 · Restringir rutas por sesión, rol y CSRF**
 
   - **Requisitos** R3, R4, R5, R6, R7, R12.
   - **Criterios** AC-3.2, AC-4.2, AC-5.4, AC-6.7, AC-7.7, AC-12.3.
