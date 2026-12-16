@@ -77,7 +77,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Cancelar entrada ajena, terminal, primera y posterior. Usar dos sucesoras disjuntas, equipo ocupado y mantenimiento. Consultar turnos tras la baja.
   - **Cierre** Se valida titular antes de estado en la ruta propia. Quedan fecha, actor administrativo cuando corresponda y evento correcto. Solo la baja administrativa prioritaria avisa a nuevas elegibles. Las bajas rechazadas no escriben.
 
-- [ ] **T07 · Convertir una entrada respetando prioridad y disponibilidad**
+- [x] **T07 · Convertir una entrada respetando prioridad y disponibilidad**
 
   - **Requisitos** R7, R9, R12.
   - **Criterios** AC-7.1, AC-7.2, AC-7.3, AC-7.4, AC-7.5, AC-7.6, AC-7.7, AC-7.8, AC-9.3, AC-9.4, AC-12.4, AC-12.6.

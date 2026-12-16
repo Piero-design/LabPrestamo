@@ -25,3 +25,11 @@ Cada entrada corresponde al commit identificado por su tarea en el historial Git
 - **T05** · comprobar pendientes bajo bloqueo para evitar avisos duplicados y exigir lectura del titular. Maven test, 67 pruebas correctas, sin errores ni omisiones. WaitlistNotificationTest.mandatoryAndReadOnce, competitorsOutsideEventAndRollback.
 
 - **T06** · validar titularidad antes del estado y avisar solo tras baja administrativa prioritaria. Maven test, 70 pruebas correctas, sin errores ni omisiones. WaitlistCancellationTest.ownershipBeforeStatusAndRecalculation, adminFreesTwoIntervals, noNoticeForBlockedOrSecondary.
+
+### Verificación de cierre de T07
+
+La compilación limpia con Java 17 pasó 74 pruebas, incluidas las 55 originales. JaCoCo registró 115/116 líneas de LabService (99,14 %). La medición de WaitlistService se mantiene en T17.
+
+En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. SeleniumIT.validReservation, línea 107, agotó 15 segundos al buscar #my-reservations tbody después de confirmar el guardado. Se reprodujo el mismo timeout en una copia aislada de dd56ce07 con `./selenium.sh -B -Dit.test=SeleniumIT#validReservation`. La última ejecución completa de T07 pasó 74/74 y 8/8 sin cambiar la interfaz ni la prueba. Intermitencia previa pendiente de diagnóstico, causa sin confirmar.
+
+- **T07** · revalidar prioridad y disponibilidad en la misma transacción para evitar conversiones fuera de turno. Maven test, 74 pruebas correctas, sin errores ni omisiones. WaitlistConversionTest.tiesAndPreviousNoticeCannotOverridePriority, blockedEarlierAndContiguousDoNotCompete, rejectsMissingCancelledMaintenanceAndExpired, failedAuditRollsBackReservationAndLink.

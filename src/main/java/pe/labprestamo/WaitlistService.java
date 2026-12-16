@@ -131,4 +131,40 @@ public class WaitlistService {
         audit(actor,"CANCELAR_LISTA_ESPERA",entry.id(),"Cancelación "+(administrative ? "administrativa" : "propia"));
         if (notify) notifier.reevaluateInterval(entry.equipmentId(),entry.start(),entry.end());
     }
+
+    private static void requireFuture(Entry entry) {
+        if (!entry.start().isAfter(LocalDateTime.now())) {
+            throw conflict("El intervalo solicitado ya comenzó o ha vencido");
+        }
+    }
+
+    public long convert(long id, String actor) {
+        Entry entry = lockEntry(id);
+        entry.requireActive();
+        requireFuture(entry);
+        if (!"OPERATIVO".equals(entry.state())) throw conflict("El equipo requiere mantenimiento");
+        if (lab.occupied(entry.equipmentId(),entry.start(),entry.end())) {
+            throw conflict("El equipo ya está reservado en ese horario o tiene una devolución pendiente.");
+        }
+        if (!hasPriority(entry)) {
+            requireFuture(entry);
+            throw conflict("Hay una solicitud anterior con prioridad en la lista de espera");
+        }
+
+        long reservationId;
+        try {
+            reservationId = lab.reserveAndReturnId(entry.owner(),entry.equipmentId(),entry.start(),entry.end(),
+                "Convertido desde lista de espera (entrada #"+id+")");
+        } catch (ResponseStatusException ex) {
+            // A start reached during RF-05 is a conversion conflict, not an invalid request.
+            if (ex.getStatusCode().value()==400) requireFuture(entry);
+            throw ex;
+        }
+        requireFuture(entry);
+        db.update("""
+            UPDATE waitlist_entry SET status='CONVERTIDA',converted_at=?,reservation_id=? WHERE id=?
+            """,LocalDateTime.now(),reservationId,id);
+        audit(actor,"CONVERTIR_LISTA_ESPERA",id,"Reserva pendiente #"+reservationId);
+        return reservationId;
+    }
 }
