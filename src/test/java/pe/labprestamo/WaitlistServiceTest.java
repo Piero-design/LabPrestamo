@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 abstract class WaitlistDbTest {
     @Configuration
     @EnableTransactionManagement
-    @Import({WaitlistService.class,LabService.class,AvailabilityPolicy.class,WaitlistQueries.class})
+    @Import({WaitlistNotifier.class,WaitlistService.class,LabService.class,AvailabilityPolicy.class,WaitlistQueries.class})
     static class Config {
         @Bean(destroyMethod="close") HikariDataSource dataSource() {
             var ds = new HikariDataSource();

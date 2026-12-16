@@ -60,4 +60,12 @@ public class WaitlistQueries {
                 rs.getObject("starts_at",LocalDateTime.class),rs.getObject("ends_at",LocalDateTime.class)),
             now,now,equipmentId);
     }
+
+    public List<Map<String,Object>> unread(String username) {
+        return db.queryForList("""
+            SELECT n.id,e.name equipment_name,n.starts_at,n.ends_at,n.created_at,n.message,'LISTA_ESPERA' kind
+            FROM waitlist_notification n JOIN equipment e ON e.id=n.equipment_id
+            WHERE n.username=? AND n.read_at IS NULL ORDER BY n.created_at,n.id
+            """,username);
+    }
 }

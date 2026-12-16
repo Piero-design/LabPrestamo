@@ -59,7 +59,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Validar equipo ausente, fechas, alta libre u ocupada, mantenimiento, duplicado exacto, reinscripción y sexta activa. Inspeccionar auditoría y mensajes literales.
   - **Cierre** Se bloquea usuario antes de equipo y se revalida tras esperar. Cada alta válida deja una ACTIVA y un evento con actor e id. Los rechazos 400, 404 y 409 dejan cero escrituras.
 
-- [ ] **T05 · Seleccionar destinatarios y registrar lecturas**
+- [x] **T05 · Seleccionar destinatarios y registrar lecturas**
 
   - **Requisitos** R6.
   - **Criterios** AC-6.1, AC-6.2, AC-6.3, AC-6.4, AC-6.5, AC-6.6, AC-6.7, AC-6.8.

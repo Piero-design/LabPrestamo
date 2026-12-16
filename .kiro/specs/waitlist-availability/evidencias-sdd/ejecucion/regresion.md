@@ -21,3 +21,5 @@ Cada entrada corresponde al commit identificado por su tarea en el historial Git
 - **T03** · calcular FIFO por cruces directos antes de filtrar el historial. Maven test, 62 pruebas correctas, sin errores ni omisiones. WaitlistQueriesTest.directOverlapAndPrivacy, skipBlockedAndExpired, maintenanceAndTerminalHistory.
 
 - **T04** · serializar altas por usuario y equipo para proteger cupo y auditoría. Maven test, 65 pruebas correctas, sin errores ni omisiones. WaitlistServiceTest.rejectedWithoutWriting, maintenanceDuplicateLimitAndHistory, occupiedAndAtomicAudit.
+
+- **T05** · comprobar pendientes bajo bloqueo para evitar avisos duplicados y exigir lectura del titular. Maven test, 67 pruebas correctas, sin errores ni omisiones. WaitlistNotificationTest.mandatoryAndReadOnce, competitorsOutsideEventAndRollback.

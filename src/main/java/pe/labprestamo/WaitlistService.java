@@ -69,4 +69,15 @@ public class WaitlistService {
         audit(username,"CREAR_LISTA_ESPERA",id,"Inscripción para equipo "+equipmentId);
         return id;
     }
+
+    public void markRead(long id, String username) {
+        var rows = db.queryForList("SELECT username,read_at FROM waitlist_notification WHERE id=? FOR UPDATE",id);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Aviso no encontrado");
+        var row = rows.get(0);
+        if (!username.equals(row.get("username"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"El aviso pertenece a otro usuario");
+        }
+        if (row.get("read_at") != null) throw conflict("El aviso ya fue leído");
+        db.update("UPDATE waitlist_notification SET read_at=? WHERE id=?",LocalDateTime.now(),id);
+    }
 }
