@@ -23,3 +23,5 @@ Cada entrada corresponde al commit identificado por su tarea en el historial Git
 - **T04** · serializar altas por usuario y equipo para proteger cupo y auditoría. Maven test, 65 pruebas correctas, sin errores ni omisiones. WaitlistServiceTest.rejectedWithoutWriting, maintenanceDuplicateLimitAndHistory, occupiedAndAtomicAudit.
 
 - **T05** · comprobar pendientes bajo bloqueo para evitar avisos duplicados y exigir lectura del titular. Maven test, 67 pruebas correctas, sin errores ni omisiones. WaitlistNotificationTest.mandatoryAndReadOnce, competitorsOutsideEventAndRollback.
+
+- **T06** · validar titularidad antes del estado y avisar solo tras baja administrativa prioritaria. Maven test, 70 pruebas correctas, sin errores ni omisiones. WaitlistCancellationTest.ownershipBeforeStatusAndRecalculation, adminFreesTwoIntervals, noNoticeForBlockedOrSecondary.

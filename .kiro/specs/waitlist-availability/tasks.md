@@ -68,7 +68,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Simular liberación parcial y total, competidora externa, intervalos contiguos y disparos repetidos. Leer como titular, tercero y con id ausente. Probar segundo marcado.
   - **Cierre** El notificador exige transacción existente, consulta todo rival directo y guarda el texto y fechas aprobados. Hay como máximo un aviso pendiente por entrada. Solo la primera lectura válida cambia read_at.
 
-- [ ] **T06 · Cancelar entradas propias y administrativas**
+- [x] **T06 · Cancelar entradas propias y administrativas**
 
   - **Requisitos** R4, R5, R6, R12.
   - **Criterios** AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-6.1, AC-6.6, AC-12.4.

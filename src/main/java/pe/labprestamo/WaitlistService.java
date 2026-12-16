@@ -15,9 +15,14 @@ public class WaitlistService {
     private final JdbcTemplate db;
     private final LabService lab;
 
-    public WaitlistService(JdbcTemplate db, LabService lab) {
+    private final WaitlistQueries queries;
+    private final WaitlistNotifier notifier;
+
+    public WaitlistService(JdbcTemplate db, LabService lab, WaitlistQueries queries, WaitlistNotifier notifier) {
         this.db = db;
         this.lab = lab;
+        this.queries = queries;
+        this.notifier = notifier;
     }
 
     private static ResponseStatusException conflict(String message) {
@@ -79,5 +84,51 @@ public class WaitlistService {
         }
         if (row.get("read_at") != null) throw conflict("El aviso ya fue leído");
         db.update("UPDATE waitlist_notification SET read_at=? WHERE id=?",LocalDateTime.now(),id);
+    }
+
+    private record Entry(long id, long equipmentId, String state, String owner,
+                         LocalDateTime start, LocalDateTime end, String status) {
+        void requireActive() {
+            if (!"ACTIVA".equals(status)) throw conflict("La entrada ya no está activa");
+        }
+    }
+
+    private Entry lockEntry(long id) {
+        var equipmentIds = db.queryForList("SELECT equipment_id FROM waitlist_entry WHERE id=?",Long.class,id);
+        if (equipmentIds.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Entrada no encontrada");
+        long equipmentId = equipmentIds.get(0);
+        String state = lockEquipment(equipmentId);
+        return db.queryForObject("""
+            SELECT username,starts_at,ends_at,status FROM waitlist_entry
+            WHERE id=? AND equipment_id=? FOR UPDATE
+            """,(rs,i)->new Entry(id,equipmentId,state,rs.getString("username"),
+                rs.getObject("starts_at",LocalDateTime.class),rs.getObject("ends_at",LocalDateTime.class),
+                rs.getString("status")),id,equipmentId);
+    }
+
+    private boolean hasPriority(Entry entry) {
+        return queries.priority(entry.equipmentId()).stream().anyMatch(candidate -> candidate.id()==entry.id());
+    }
+
+    public void cancelByStudent(long id, String username) {
+        Entry entry = lockEntry(id);
+        if (!entry.owner().equals(username)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"La entrada pertenece a otro usuario");
+        }
+        cancel(entry,username,false);
+    }
+
+    public void cancelByAdmin(long id, String actor) {
+        cancel(lockEntry(id),actor,true);
+    }
+
+    private void cancel(Entry entry, String actor, boolean administrative) {
+        entry.requireActive();
+        boolean notify = administrative && hasPriority(entry);
+        db.update("""
+            UPDATE waitlist_entry SET status='CANCELADA',cancelled_at=?,cancelled_by=? WHERE id=?
+            """,LocalDateTime.now(),administrative ? actor : null,entry.id());
+        audit(actor,"CANCELAR_LISTA_ESPERA",entry.id(),"Cancelación "+(administrative ? "administrativa" : "propia"));
+        if (notify) notifier.reevaluateInterval(entry.equipmentId(),entry.start(),entry.end());
     }
 }
