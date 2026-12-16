@@ -13,7 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class LabService {
     private final JdbcTemplate db;
-    public LabService(JdbcTemplate db) { this.db = db; }
+    private final AvailabilityPolicy availability;
+
+    public LabService(JdbcTemplate db, AvailabilityPolicy availability) {
+        this.db = db;
+        this.availability = availability;
+    }
 
     static String required(String value, int max) {
         if (value == null || value.isBlank() || value.trim().length() > max) {
@@ -36,22 +41,9 @@ public class LabService {
     public List<Map<String, Object>> equipment(LocalDateTime start, LocalDateTime end) {
         if (start == null && end == null) return db.queryForList("SELECT * FROM equipment ORDER BY code");
         interval(start, end);
-        return db.queryForList("""
-            SELECT e.*, (e.state='OPERATIVO' AND NOT EXISTS (
-              SELECT 1 FROM reservation r WHERE r.equipment_id=e.id
-              AND r.status='PENDIENTE' AND r.starts_at < ? AND r.ends_at > ?
-            ) AND NOT EXISTS (
-              SELECT 1 FROM reservation r WHERE r.equipment_id=e.id
-              AND r.status='APROBADA' AND r.starts_at < ? AND r.ends_at > ?
-            ) AND NOT EXISTS (
-              SELECT 1 FROM reservation r WHERE r.equipment_id=e.id
-              AND r.status='PRESTADO' AND r.starts_at < ? AND r.ends_at > ?
-            ) AND NOT EXISTS (
-              SELECT 1 FROM reservation late WHERE late.equipment_id=e.id
-              AND late.status='PRESTADO' AND late.ends_at < CURRENT_TIMESTAMP
-            )) AS available
-            FROM equipment e ORDER BY e.code
-            """, end, start, end, start, end, start);
+        return db.queryForList("SELECT e.*, (e.state='OPERATIVO' AND NOT EXISTS (" +
+            AvailabilityPolicy.blockers("e.id","?","?") + ")) AS available FROM equipment e ORDER BY e.code",
+            end, start);
     }
 
     @Transactional
@@ -71,21 +63,31 @@ public class LabService {
 
     @Transactional
     public void reserve(String username, long equipmentId, LocalDateTime start, LocalDateTime end, String reason) {
+        reserveAndReturnId(username,equipmentId,start,end,reason);
+    }
+
+    public boolean occupied(long equipmentId, LocalDateTime start, LocalDateTime end) {
+        return availability.occupied(equipmentId,start,end,-1);
+    }
+
+    @Transactional
+    public long reserveAndReturnId(String username, long equipmentId, LocalDateTime start,
+                                   LocalDateTime end, String reason) {
         interval(start,end); reason=required(reason,500);
         if (!start.isAfter(LocalDateTime.now())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El inicio debe estar en el futuro.");
         // Every reservation transition takes the equipment lock first to serialize conflicting requests.
         var equipment=one("SELECT * FROM equipment WHERE id=? FOR UPDATE",equipmentId);
         if (!equipment.get("STATE").equals("OPERATIVO")) conflict("El equipo está en mantenimiento.");
         checkAvailability(equipmentId,start,end,-1);
-        db.update("INSERT INTO reservation(equipment_id,username,starts_at,ends_at,reason,status) VALUES (?,?,?,?,?,'PENDIENTE')",equipmentId,username,start,end,reason);
+        return db.queryForObject("""
+            SELECT id FROM FINAL TABLE (
+                INSERT INTO reservation(equipment_id,username,starts_at,ends_at,reason,status)
+                VALUES (?,?,?,?,?,'PENDIENTE'))
+            """, Long.class,equipmentId,username,start,end,reason);
     }
+
     private void checkAvailability(long equipmentId, LocalDateTime start, LocalDateTime end, long excludeId) {
-        int count=db.queryForObject("""
-            SELECT COUNT(*) FROM reservation WHERE equipment_id=? AND id<>? AND
-            ((status IN ('PENDIENTE','APROBADA','PRESTADO') AND starts_at<? AND ends_at>?)
-            OR (status='PRESTADO' AND ends_at<CURRENT_TIMESTAMP))
-            """,Integer.class,equipmentId,excludeId,end,start);
-        if (count>0) conflict("El equipo ya está reservado en ese horario o tiene una devolución pendiente.");
+        if (availability.occupied(equipmentId,start,end,excludeId)) conflict("El equipo ya está reservado en ese horario o tiene una devolución pendiente.");
     }
 
     public List<Map<String,Object>> reservations(String username) {

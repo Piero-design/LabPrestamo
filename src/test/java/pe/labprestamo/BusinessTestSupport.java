@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Doble sin conexiones: resultados preparados y registro de escrituras. */
 class BusinessTestSupport {
     final FakeDb db = new FakeDb();
-    final LabService service = new LabService(db);
+    final LabService service = new LabService(db,new AvailabilityPolicy(db));
     final LocalDateTime future = LocalDateTime.now().plusDays(2);
     static class FakeDb extends JdbcTemplate {
         final Deque<List<Map<String,Object>>> rows = new ArrayDeque<>();
@@ -18,7 +18,13 @@ class BusinessTestSupport {
         final List<Write> writes = new ArrayList<>();
         @Override public List<Map<String,Object>> queryForList(String sql,Object... args) { return rows.removeFirst(); }
         @Override public List<Map<String,Object>> queryForList(String sql) { return rows.removeFirst(); }
-        @Override public <T> T queryForObject(String sql,Class<T> type,Object... args) { return type.cast(counts.removeFirst()); }
+        @Override public <T> T queryForObject(String sql,Class<T> type,Object... args) {
+            if (sql.contains("FINAL TABLE")) {
+                writes.add(new Write(sql,List.of(args)));
+                return type.cast(1L);
+            }
+            return type.cast(counts.removeFirst());
+        }
         @Override public int update(String sql,Object... args) { writes.add(new Write(sql,List.of(args)));return 1; }
     }
     record Write(String sql,List<Object> args) {}

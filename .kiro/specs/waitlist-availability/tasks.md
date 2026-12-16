@@ -32,7 +32,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
 
 ## 2. Lógica de negocio
 
-- [ ] **T02 · Centralizar RF-05 y recuperar la clave de reserva**
+- [x] **T02 · Centralizar RF-05 y recuperar la clave de reserva**
 
   - **Requisitos** R7, R9, R12.
   - **Criterios** AC-7.1, AC-7.4, AC-9.2, AC-12.6.

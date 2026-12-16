@@ -15,3 +15,5 @@ Cero fallos, errores u omisiones. JAVA_HOME heredado apuntaba a una instalación
 Cada entrada corresponde al commit identificado por su tarea en el historial Git de este archivo. Los totales incrementales incluyen la regresión unitaria y SQL.
 
 - **T01** · preservar datos con esquema idempotente y claves de lista. Maven test, 56 pruebas correctas, sin errores ni omisiones. WaitlistSchemaTest.repeatableSchema.
+
+- **T02** · compartir RF-05 y obtener el id del propio INSERT sin buscar la última reserva. Maven test, 59 pruebas correctas, sin errores ni omisiones. AvailabilityPolicyTest.returnsInsertedKeyAndKeepsOrdinaryApi, overdueBlocksNonOverlapping, maintenanceIsIndependentOfOccupation y regresión SQL.
