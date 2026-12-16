@@ -43,3 +43,11 @@ En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. Selen
 - **T11** · exponer solo conteos en catálogo y anexar avisos propios sin alterar alertas anteriores. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistProjectionTest.aggregateOnly, appendOwnUnreadOnly con EXPLAIN de H2.
 
 - **T12** · permitir la primera inscripción y refrescar entradas y alertas del titular. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistSeleniumIT.studentHistoryAndRead y staleAvailability, 2 de 2 con activación DOM de botones visibles y habilitados tras clics nativos intermitentes, segunda sesión de encargado y aviso preparado en H2.
+
+### Verificación de cierre de T13
+
+En mejora-sdd, `./selenium.sh -B` ejecutó 82 pruebas Maven y 11 de navegador (8 SeleniumIT y 3 WaitlistSeleniumIT) sin fallos, errores ni omisiones. JaCoCo registró 116/117 líneas de LabService (99,15 %). Se mantiene el antecedente de SeleniumIT.validReservation aunque pasó en esta ejecución.
+
+Las pruebas nuevas activan botones visibles y habilitados mediante el DOM de Chrome. Verifican resultados en pantalla y H2, sin certificar la precisión de clics físicos. Se comprobaron controles y textos de las tarjetas del encargado en escritorio y con ancho emulado de 390 px. Se prepararon avisos en H2 para aislar la lectura de la integración de liberaciones prevista en T14.
+
+- **T13** · permitir al encargado resolver turnos y refrescar la lista ante conflictos sin repetir acciones. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistSeleniumIT.administrativeLifecycle y assertFits, dos sesiones, rechazo FIFO, baja concurrente, conversión y limpieza de identidad al salir.

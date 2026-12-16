@@ -137,7 +137,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Probar con datos preparados la primera alta con conteo cero, historial en mantenimiento, cancelación, lectura y conflicto de disponibilidad desde otra sesión.
   - **Cierre** Equipo libre permite reservar y equipo ocupado permite iniciar la cola. Se muestran turnos, estados y avisos propios. Tras cada respuesta se refrescan los datos afectados sin recargar la sesión.
 
-- [ ] **T13 · Añadir gestión de turnos del encargado**
+- [x] **T13 · Añadir gestión de turnos del encargado**
 
   - **Requisitos** R3, R5, R7.
   - **Criterios** AC-3.1, AC-3.2, AC-3.3, AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-7.1, AC-7.2, AC-7.3, AC-7.4, AC-7.5, AC-7.6, AC-7.7, AC-7.8.

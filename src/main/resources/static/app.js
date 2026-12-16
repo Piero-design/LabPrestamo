@@ -35,7 +35,10 @@ async function signedIn() {
     $('#login-view').hidden = true; $('#workspace').hidden = false;
     $('#user-name').textContent = user.NAME; $('#user-role').textContent = user.ROLE;
     document.querySelectorAll('[data-admin]').forEach(el => el.hidden = user.ROLE !== 'ENCARGADO');
-    document.querySelectorAll('[data-student]').forEach(el => el.hidden = user.ROLE !== 'ESTUDIANTE');
+    const waitNav = $('[data-view=waitlist]');
+    waitNav.hidden = false;
+    waitNav.textContent = user.ROLE === 'ENCARGADO' ? 'Gestión de lista de espera' : 'Mi lista de espera';
+    $('#waitlist-title').textContent = waitNav.textContent;
     await showView('catalog');
 }
 async function showView(view) {
@@ -244,26 +247,33 @@ document.addEventListener('click',event=>{
  if(b.dataset.plan){showView('catalog').then(()=>{const f=$('#availability');f.elements.start.value=b.dataset.plan+'T09:00';f.elements.end.value=b.dataset.plan+'T10:00';return loadEquipment(true);}).catch(e=>notify(e.message,true));}
 });
 
+function waitPath(actor) {
+    return actor.ROLE === 'ENCARGADO' ? '/admin/waitlist/entries' : '/waitlist/entries';
+}
+
 async function loadWaitlist() {
     const actor = user;
     const list = $('#waitlist-rows');
     list.replaceChildren();
-    const rows = await api('/waitlist/entries');
+    const rows = await api(waitPath(actor));
     if (actor !== user) return;
     list.innerHTML = rows.map(row => {
         const active = row.status === 'ACTIVA';
+        const admin = actor.ROLE === 'ENCARGADO';
+        const identity = admin ? `<p class="wait-owner">${escapeHtml(row.student_name)} · ${escapeHtml(row.username)}</p>` : '';
+        const convert = admin ? `<button data-convert="${row.id}">Convertir en reserva</button>` : '';
         return `<article class="alert-item wait-entry" data-entry="${row.id}">
             <div><small>${escapeHtml(row.code)} · Inscripción ${dateText(row.created_at)}</small>
-            <h2>${escapeHtml(row.name)}</h2>
+            <h2>${escapeHtml(row.name)}</h2>${identity}
             <p>${dateText(row.starts_at)} – ${dateText(row.ends_at)}</p>
             ${statusPill(row.status)} ${active ? `<strong>Turno ${row.position}</strong>` : ''}</div>
-            ${active ? `<button class="danger" data-wait-cancel="${row.id}">Cancelar entrada</button>` : ''}
+            ${active ? `<div class="wait-actions">${convert}<button class="danger" data-wait-cancel="${row.id}">Cancelar entrada</button></div>` : ''}
         </article>`;
     }).join('') || '<div class="empty">Aún no tienes entradas. Consulta un horario en Equipos y disponibilidad.</div>';
 }
 
 async function waitAction(button) {
-    const {join, start, end, waitCancel, read} = button.dataset;
+    const {join, start, end, waitCancel, read, convert} = button.dataset;
     const actor = user;
     button.disabled = true;
     try {
@@ -274,11 +284,14 @@ async function waitAction(button) {
             }
             await api('/waitlist/entries', {equipment_id:Number(join), starts_at:start, ends_at:end});
             notify('Inscripción guardada. Consulta tu turno en Mi lista de espera.');
+        } else if (convert) {
+            const result = await api(waitPath(actor) + '/' + convert + '/convert', {});
+            notify('Reserva #' + result.reservation_id + ' creada. Pendiente de aprobación.');
         } else if (read) {
             await api('/waitlist/notifications/' + read + '/read', {});
             notify('Alerta marcada como leída.');
         } else {
-            await api('/waitlist/entries/' + waitCancel + '/cancel', {});
+            await api(waitPath(actor) + '/' + waitCancel + '/cancel', {});
             notify('Entrada cancelada.');
         }
     } catch (error) {
@@ -288,12 +301,12 @@ async function waitAction(button) {
         if (actor === user) {
             if (join && $('#availability').checkValidity()) await loadEquipment(true);
             if (read) await loadAlerts();
-            if (waitCancel) await loadWaitlist();
+            if (waitCancel || convert) await loadWaitlist();
         }
     }
 }
 
 document.addEventListener('click', event => {
-    const action = event.target.closest('[data-join],[data-wait-cancel],[data-read]');
+    const action = event.target.closest('[data-join],[data-wait-cancel],[data-read],[data-convert]');
     if (action && !action.disabled) waitAction(action).catch(error => notify(error.message, true));
 });

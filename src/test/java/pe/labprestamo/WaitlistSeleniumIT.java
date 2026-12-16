@@ -116,4 +116,61 @@ class WaitlistSeleniumIT {
         waitFor().until(ExpectedConditions.elementToBeClickable(By.cssSelector("[data-reserve='4']")));
         assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM waitlist_entry",Integer.class));
     }
+
+    @Test void administrativeLifecycle() {
+        var service=app.getBean(WaitlistService.class);
+        long first=service.enlist("estudiante",4,start,end);
+        long second=service.enlist("estudiante2",4,start.plusMinutes(15),end);
+        long stale=service.enlist("estudiante",4,end,end.plusHours(1));
+        db.update("UPDATE equipment SET state='OPERATIVO' WHERE id=4");
+        login("encargado","Encargado123!");
+        click("[data-view=waitlist]");
+        text("#waitlist-rows","Luis Pérez");
+        text("#waitlist-rows","Ana Torres");
+        assertFits();
+        click("[data-convert='"+second+"']");
+        text("#notice","prioridad");
+        text("#waitlist-rows","Turno 2");
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM reservation",Integer.class));
+
+        var manager=browser;
+        browser=newBrowser();
+        try {
+            login("estudiante","Estudiante123!");
+            click("[data-view=waitlist]");
+            text("#waitlist-rows","Turno 1");
+            assertFalse(visible("#waitlist-rows").getText().contains("Luis"));
+            assertTrue(browser.findElements(By.cssSelector("[data-convert],.wait-owner")).isEmpty());
+            click("[data-wait-cancel='"+stale+"']");
+            text("[data-entry='"+stale+"']","CANCELADA");
+        } finally {
+            browser.quit();
+            browser=manager;
+        }
+        click("[data-convert='"+stale+"']");
+        text("#notice","ya no está activa");
+        text("[data-entry='"+stale+"']","CANCELADA");
+        browser.executeCdpCommand("Emulation.setDeviceMetricsOverride",java.util.Map.of(
+            "width",390,"height",844,"mobile",true,"deviceScaleFactor",1));
+        assertFits();
+        click("[data-wait-cancel='"+first+"']");
+        text("[data-entry='"+first+"']","CANCELADA");
+        text("[data-entry='"+second+"']","Turno 1");
+        click("[data-convert='"+second+"']");
+        text("[data-entry='"+second+"']","CONVERTIDA");
+        assertTrue(browser.findElements(By.cssSelector(".wait-entry button")).isEmpty());
+        assertEquals("estudiante2",db.queryForObject("SELECT username FROM reservation WHERE status='PENDIENTE'",String.class));
+        click("#logout");
+        visible("#login-form");
+        assertTrue(browser.findElements(By.cssSelector(".wait-owner")).isEmpty());
+    }
+
+    void assertFits() {
+        assertEquals(true,browser.executeScript("""
+            return [...document.querySelectorAll('.wait-entry,.wait-entry button,.wait-owner')].every(el=>{
+                const rect=el.getBoundingClientRect();
+                return rect.width>0 && rect.left>=0 && rect.right<=window.innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+            });
+            """));
+    }
 }

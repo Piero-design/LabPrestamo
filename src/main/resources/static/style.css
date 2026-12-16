@@ -8,3 +8,6 @@
 .wait-entry strong{font-size:14px;color:var(--green);margin-left:10px}
 .wait-entry button{flex-shrink:0}
 @media(max-width:600px){.wait-entry{align-items:stretch;flex-direction:column}.wait-entry button{width:100%}}
+.wait-owner{font-weight:600;color:var(--ink)}
+.wait-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.wait-actions{flex-direction:column}}
