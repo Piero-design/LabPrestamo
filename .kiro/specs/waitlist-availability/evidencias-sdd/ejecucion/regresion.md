@@ -1,0 +1,15 @@
+# Fase III · Línea base y resultados incrementales
+
+16 de diciembre de 2026 · mejora-sdd · dd56ce071770e0e68616e5d189f01e46763f943d · macOS ARM64 · Maven 3.9.11
+
+| Ejecución previa a T01 | Resultado |
+|---|---|
+| `mvn -B clean test` con JDK 17 | 55 correctas en 3,394 s de compilación y pruebas. LoanTest 19, EquipmentTest 10, ReservationTest 12, MaintenanceSqlTest 8 y AvailabilitySqlTest 6 |
+| JaCoCo sobre LabService | 110 de 111 líneas, 99,10 % |
+| `./selenium.sh -B` con JDK 25, Chrome 159 sin interfaz y H2 en memoria | 55 anteriores y 8 SeleniumIT correctas en 44,398 s |
+
+Cero fallos, errores u omisiones. JAVA_HOME heredado apuntaba a una instalación ausente. Se seleccionó Java 17 para Maven y el script Selenium seleccionó el JDK predeterminado. Avisos de telemetría y CDP sin efecto en las pruebas.
+
+## Cambios y justificación por commit local
+
+Cada entrada corresponde al commit identificado por su tarea en el historial Git de este archivo. Los totales incrementales incluyen la regresión unitaria y SQL.
