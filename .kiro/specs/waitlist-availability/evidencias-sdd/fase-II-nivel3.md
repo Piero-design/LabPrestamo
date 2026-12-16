@@ -79,3 +79,4 @@ Usar la columna de tareas para cruzar cada criterio con los métodos reales. Cla
 |---|---|---|
 | T01 | src/main/resources/schema.sql · waitlist_entry, waitlist_notification, índices AC-10.3 · pom.xml | WaitlistSchemaTest.repeatableSchema |
 | T02 | AvailabilityPolicy.java · blockers, occupied. LabService.java · equipment, occupied, reserve, reserveAndReturnId, checkAvailability | AvailabilityPolicyTest.returnsInsertedKeyAndKeepsOrdinaryApi, overdueBlocksNonOverlapping, maintenanceIsIndependentOfOccupation y regresión SQL |
+| T03 | WaitlistQueries.java · history, all, priority y proyección RANKED | WaitlistQueriesTest.directOverlapAndPrivacy, skipBlockedAndExpired, maintenanceAndTerminalHistory |

@@ -41,7 +41,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Comparar reserve y reserveAndReturnId ante cruces, contiguos, mantenimiento y vencido sin cruce. Adaptar constructores y el doble JDBC para claves generadas. Ejecutar ReservationTest y AvailabilitySqlTest.
   - **Cierre** La API antigua sigue operativa. La nueva devuelve la clave real del INSERT. Ambas usan una sola regla de ocupación y el mismo bloqueo. La consulta pública permite comprobar ocupación sin insertar.
 
-- [ ] **T03 · Calcular turnos y proyectar historiales**
+- [x] **T03 · Calcular turnos y proyectar historiales**
 
   - **Requisitos** R2, R3, R4, R6, R7.
   - **Criterios** AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-3.1, AC-3.3, AC-4.4, AC-6.1, AC-7.8.
