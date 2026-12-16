@@ -19,3 +19,5 @@ Cada entrada corresponde al commit identificado por su tarea en el historial Git
 - **T02** · compartir RF-05 y obtener el id del propio INSERT sin buscar la última reserva. Maven test, 59 pruebas correctas, sin errores ni omisiones. AvailabilityPolicyTest.returnsInsertedKeyAndKeepsOrdinaryApi, overdueBlocksNonOverlapping, maintenanceIsIndependentOfOccupation y regresión SQL.
 
 - **T03** · calcular FIFO por cruces directos antes de filtrar el historial. Maven test, 62 pruebas correctas, sin errores ni omisiones. WaitlistQueriesTest.directOverlapAndPrivacy, skipBlockedAndExpired, maintenanceAndTerminalHistory.
+
+- **T04** · serializar altas por usuario y equipo para proteger cupo y auditoría. Maven test, 65 pruebas correctas, sin errores ni omisiones. WaitlistServiceTest.rejectedWithoutWriting, maintenanceDuplicateLimitAndHistory, occupiedAndAtomicAudit.

@@ -50,7 +50,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Probar en H2 empates, cruces parciales, anteriores no elegibles, mantenimiento, terminales y la cadena A–B–C donde A y C no se cruzan. Incluir competidores fuera del filtro de usuario.
   - **Cierre** Se obtiene posición antes de filtrar, nula en terminales e informativa en activas no elegibles. A y C pueden avanzar juntas si preceden a B. Las vistas respetan campos, privacidad y orden.
 
-- [ ] **T04 · Registrar altas y auditar operaciones de lista**
+- [x] **T04 · Registrar altas y auditar operaciones de lista**
 
   - **Requisitos** R1, R9, R10, R12.
   - **Criterios** AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-9.1, AC-9.2, AC-9.5, AC-10.1, AC-12.4, AC-12.6.
