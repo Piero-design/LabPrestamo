@@ -23,12 +23,19 @@ async function api(path, body, form = false) {
     }
     const raw = await response.text(); return raw ? JSON.parse(raw) : null;
 }
-function showLogin() { user = null; $('#workspace').hidden = true; $('#login-view').hidden = false; $('#modal').close(); }
+function showLogin() {
+    user = null;
+    $('#waitlist-rows').replaceChildren();
+    $('#alerts-list').replaceChildren();
+    $('#notice').hidden = true;
+    $("#workspace").hidden = true; $("#login-view").hidden = false; $("#modal").close();
+}
 async function signedIn() {
     user = await api('/me'); await token();
     $('#login-view').hidden = true; $('#workspace').hidden = false;
     $('#user-name').textContent = user.NAME; $('#user-role').textContent = user.ROLE;
     document.querySelectorAll('[data-admin]').forEach(el => el.hidden = user.ROLE !== 'ENCARGADO');
+    document.querySelectorAll('[data-student]').forEach(el => el.hidden = user.ROLE !== 'ESTUDIANTE');
     await showView('catalog');
 }
 async function showView(view) {
@@ -36,6 +43,7 @@ async function showView(view) {
     document.querySelectorAll('.view').forEach(el => el.hidden = el.id !== view);
     document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
     if (view === 'calendar') await loadCalendar();
+    if (view === 'waitlist') await loadWaitlist();
     if (view === 'alerts') await loadAlerts();
     if (view === 'renewals') await loadRenewals();
     if (view === 'dashboard') await loadDashboard();
@@ -51,13 +59,19 @@ function statusPill(status) {
     return `<span class="pill ${color}">${escapeHtml(status)}</span>`;
 }
 async function loadEquipment(filtered) {
-    let query = '';
-    if (filtered) query = '?' + new URLSearchParams(new FormData($('#availability')));
-    equipment = await api('/equipment' + query);
+    const interval = new URLSearchParams(new FormData($('#availability')));
+    const query = filtered ? '?' + interval : '';
+    const actor = user;
+    const result = await api('/equipment' + query);
+    if (user !== actor) return;
+    equipment = result;
     $('#equipment-count').textContent = equipment.length + ' equipos';
     $('#equipment-cards').innerHTML = equipment.map(e => {
         const available = filtered ? e.AVAILABLE : e.STATE === 'OPERATIVO';
-        return `<article class="card"><div class="equipment-top"><span class="equipment-code">${escapeHtml(e.CODE)}</span>${statusPill(e.STATE === 'MANTENIMIENTO' ? e.STATE : filtered ? (available ? 'DISPONIBLE' : 'RESERVADO') : 'OPERATIVO')}</div><div class="card-body"><h2>${escapeHtml(e.NAME)}</h2><p>${escapeHtml(e.CATEGORY)}</p><small class="muted">${filtered ? 'Disponibilidad para el horario consultado' : 'Consulta un horario antes de reservar'}</small><button data-reserve="${e.ID}" ${available ? '' : 'disabled'}>Solicitar reserva</button></div></article>`;
+        const join = filtered && !available && user.ROLE === 'ESTUDIANTE';
+        const detail = filtered ? (e.waitlist_count + ' en espera para este horario') : 'Consulta un horario antes de reservar';
+        const action = join ? `<button data-join="${e.ID}" data-start="${escapeHtml(interval.get('start'))}" data-end="${escapeHtml(interval.get('end'))}">Unirse a la lista de espera</button>` : '';
+        return `<article class="card"><div class="equipment-top"><span class="equipment-code">${escapeHtml(e.CODE)}</span>${statusPill(e.STATE === 'MANTENIMIENTO' ? e.STATE : filtered ? (available ? 'DISPONIBLE' : 'RESERVADO') : 'OPERATIVO')}</div><div class="card-body"><h2>${escapeHtml(e.NAME)}</h2><p>${escapeHtml(e.CATEGORY)}</p><small class="muted">${detail}</small><button data-reserve="${e.ID}" ${available ? '' : 'disabled'} ${join ? 'hidden' : ''}>Solicitar reserva</button>${action}</div></article>`;
     }).join('') || '<div class="empty">No hay equipos registrados.</div>';
 }
 function openModal(title, html, submit) {
@@ -201,8 +215,10 @@ async function loadCalendar(){
  }).join('');
 }
 async function loadAlerts(){
+ const actor=user;
  const rows=await api('/alerts');
- $('#alerts-list').innerHTML=rows.map(r=>`<article class="alert-item">${statusPill(r.kind)}<p>${escapeHtml(r.message)}</p></article>`).join('')||'<div class="empty">No tienes alertas por ahora.</div>';
+ if (actor!==user) return;
+ $('#alerts-list').innerHTML=rows.map(r=>`<article class="alert-item">${statusPill(r.kind)}<p>${escapeHtml(r.message)}</p>${r.kind==='LISTA_ESPERA' ? `<button class="secondary" data-read="${r.id}">Marcar como leída</button>` : ''}</article>`).join('')||'<div class="empty">No tienes alertas por ahora.</div>';
 }
 async function loadRenewals(){
  const admin=user.ROLE==='ENCARGADO';const rows=await api(admin?'/admin/renewals':'/renewals');
@@ -226,4 +242,58 @@ document.addEventListener('click',event=>{
  if(b.dataset.decideRenew)decideRenewal(Number(b.dataset.decideRenew),b.dataset.approve==='true');
  if(b.dataset.history)equipmentHistory(Number(b.dataset.history)).catch(e=>notify(e.message,true));
  if(b.dataset.plan){showView('catalog').then(()=>{const f=$('#availability');f.elements.start.value=b.dataset.plan+'T09:00';f.elements.end.value=b.dataset.plan+'T10:00';return loadEquipment(true);}).catch(e=>notify(e.message,true));}
+});
+
+async function loadWaitlist() {
+    const actor = user;
+    const list = $('#waitlist-rows');
+    list.replaceChildren();
+    const rows = await api('/waitlist/entries');
+    if (actor !== user) return;
+    list.innerHTML = rows.map(row => {
+        const active = row.status === 'ACTIVA';
+        return `<article class="alert-item wait-entry" data-entry="${row.id}">
+            <div><small>${escapeHtml(row.code)} · Inscripción ${dateText(row.created_at)}</small>
+            <h2>${escapeHtml(row.name)}</h2>
+            <p>${dateText(row.starts_at)} – ${dateText(row.ends_at)}</p>
+            ${statusPill(row.status)} ${active ? `<strong>Turno ${row.position}</strong>` : ''}</div>
+            ${active ? `<button class="danger" data-wait-cancel="${row.id}">Cancelar entrada</button>` : ''}
+        </article>`;
+    }).join('') || '<div class="empty">Aún no tienes entradas. Consulta un horario en Equipos y disponibilidad.</div>';
+}
+
+async function waitAction(button) {
+    const {join, start, end, waitCancel, read} = button.dataset;
+    const actor = user;
+    button.disabled = true;
+    try {
+        if (join) {
+            const interval = new FormData($('#availability'));
+            if (start !== interval.get('start') || end !== interval.get('end')) {
+                throw new Error('El horario cambió. Consulta la disponibilidad antes de inscribirte.');
+            }
+            await api('/waitlist/entries', {equipment_id:Number(join), starts_at:start, ends_at:end});
+            notify('Inscripción guardada. Consulta tu turno en Mi lista de espera.');
+        } else if (read) {
+            await api('/waitlist/notifications/' + read + '/read', {});
+            notify('Alerta marcada como leída.');
+        } else {
+            await api('/waitlist/entries/' + waitCancel + '/cancel', {});
+            notify('Entrada cancelada.');
+        }
+    } catch (error) {
+        notify(error.message, true);
+    } finally {
+        button.disabled = false;
+        if (actor === user) {
+            if (join && $('#availability').checkValidity()) await loadEquipment(true);
+            if (read) await loadAlerts();
+            if (waitCancel) await loadWaitlist();
+        }
+    }
+}
+
+document.addEventListener('click', event => {
+    const action = event.target.closest('[data-join],[data-wait-cancel],[data-read]');
+    if (action && !action.disabled) waitAction(action).catch(error => notify(error.message, true));
 });

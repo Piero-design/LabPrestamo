@@ -128,7 +128,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
 
 ## 5. Interfaz de usuario
 
-- [ ] **T12 · Incorporar inscripción, historial y avisos del estudiante**
+- [x] **T12 · Incorporar inscripción, historial y avisos del estudiante**
 
   - **Requisitos** R1, R2, R4, R6, R8, R11.
   - **Criterios** AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-6.3, AC-6.4, AC-6.5, AC-8.1, AC-8.2, AC-8.3, AC-11.1.

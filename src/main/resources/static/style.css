@@ -2,3 +2,9 @@
 
 .calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.calendar-day{background:#fff;border:1px solid #dce4df;border-radius:14px;padding:18px}.calendar-day h2{font-size:17px}.calendar-event{padding:12px 0;border-bottom:1px solid #e4ebe6;margin-bottom:12px}.calendar-event small,.alert-item small{display:block;margin:8px 0;color:#56665e}.alert-item{background:#fff;border:1px solid #dce4df;border-radius:12px;padding:18px;margin-bottom:12px}dialog{max-height:85vh;overflow:auto}
 @media(min-width:901px){aside nav{min-height:0;overflow-y:auto;flex:1}aside .aside-bottom{flex-shrink:0;padding-top:12px}.stats{flex-wrap:wrap}.stat{min-width:180px}}
+
+.wait-entry{display:flex;align-items:center;justify-content:space-between;gap:18px;overflow-wrap:anywhere}
+.wait-entry h2{font-size:19px;margin:0}
+.wait-entry strong{font-size:14px;color:var(--green);margin-left:10px}
+.wait-entry button{flex-shrink:0}
+@media(max-width:600px){.wait-entry{align-items:stretch;flex-direction:column}.wait-entry button{width:100%}}

@@ -41,3 +41,5 @@ En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. Selen
 - **T10** · separar gestión administrativa y exigir conversión con prioridad. Maven test, 80 pruebas correctas, sin errores ni omisiones. WaitlistControllerTest.adminCannotSkipPriority y WaitlistSecurityTest.csrfAndRoles.
 
 - **T11** · exponer solo conteos en catálogo y anexar avisos propios sin alterar alertas anteriores. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistProjectionTest.aggregateOnly, appendOwnUnreadOnly con EXPLAIN de H2.
+
+- **T12** · permitir la primera inscripción y refrescar entradas y alertas del titular. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistSeleniumIT.studentHistoryAndRead y staleAvailability, 2 de 2 con activación DOM de botones visibles y habilitados tras clics nativos intermitentes, segunda sesión de encargado y aviso preparado en H2.

@@ -88,3 +88,4 @@ Usar la columna de tareas para cruzar cada criterio con los métodos reales. Cla
 | T09 | WaitlistController.java · enlist, history, fields, cancel, read | WaitlistControllerTest.sessionOwnsEntry, invalidAndUnknown, notificationOwnerOnly y WaitlistSecurityTest.csrfAndRoles |
 | T10 | WaitlistController.java · all, cancelAsAdmin, convert | WaitlistControllerTest.adminCannotSkipPriority y WaitlistSecurityTest.csrfAndRoles |
 | T11 | LabService.java · equipment. PlanningService.java · alerts. WaitlistQueries.java · unread, UNREAD | WaitlistProjectionTest.aggregateOnly, appendOwnUnreadOnly con EXPLAIN de H2 |
+| T12 | static/index.html, style.css y app.js · loadEquipment, loadWaitlist, waitAction, loadAlerts, showLogin | WaitlistSeleniumIT.studentHistoryAndRead y staleAvailability, 2 de 2 con activación DOM de botones visibles y habilitados tras clics nativos intermitentes, segunda sesión de encargado y aviso preparado en H2 |
