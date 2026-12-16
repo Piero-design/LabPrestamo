@@ -85,3 +85,4 @@ Usar la columna de tareas para cruzar cada criterio con los métodos reales. Cla
 | T06 | WaitlistService.java · lockEntry, cancelByStudent, cancelByAdmin, cancel, hasPriority | WaitlistCancellationTest.ownershipBeforeStatusAndRecalculation, adminFreesTwoIntervals, noNoticeForBlockedOrSecondary |
 | T07 | WaitlistService.java · convert, requireFuture, lockEntry, hasPriority, audit. LabService.java · occupied, reserveAndReturnId | WaitlistConversionTest.tiesAndPreviousNoticeCannotOverridePriority, blockedEarlierAndContiguousDoNotCompete, rejectsMissingCancelledMaintenanceAndExpired, failedAuditRollsBackReservationAndLink |
 | T08 | SecurityConfig.java · security | WaitlistSecurityTest.publicAndAnonymous, csrfAndRoles |
+| T09 | WaitlistController.java · enlist, history, fields, cancel, read | WaitlistControllerTest.sessionOwnsEntry, invalidAndUnknown, notificationOwnerOnly y WaitlistSecurityTest.csrfAndRoles |

@@ -35,3 +35,5 @@ En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. Selen
 - **T07** · revalidar prioridad y disponibilidad en la misma transacción para evitar conversiones fuera de turno. Maven test, 74 pruebas correctas, sin errores ni omisiones. WaitlistConversionTest.tiesAndPreviousNoticeCannotOverridePriority, blockedEarlierAndContiguousDoNotCompete, rejectsMissingCancelledMaintenanceAndExpired, failedAuditRollsBackReservationAndLink.
 
 - **T08** · distinguir sesión ausente de rol o CSRF inválidos en la lista. Maven test, 76 pruebas correctas, sin errores ni omisiones. WaitlistSecurityTest.publicAndAnonymous, csrfAndRoles.
+
+- **T09** · usar identidad de sesión y limitar el historial y las acciones al titular. Maven test, 79 pruebas correctas, sin errores ni omisiones. WaitlistControllerTest.sessionOwnsEntry, invalidAndUnknown, notificationOwnerOnly y WaitlistSecurityTest.csrfAndRoles.

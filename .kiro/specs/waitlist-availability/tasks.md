@@ -99,7 +99,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
 
 ## 4. Endpoints REST
 
-- [ ] **T09 · Exponer las cuatro operaciones del estudiante**
+- [x] **T09 · Exponer las cuatro operaciones del estudiante**
 
   - **Requisitos** R1, R2, R4, R6, R12.
   - **Criterios** AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-6.4, AC-6.5, AC-6.7, AC-12.3.
