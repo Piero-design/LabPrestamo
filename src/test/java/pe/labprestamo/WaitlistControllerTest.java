@@ -50,4 +50,31 @@ class WaitlistControllerTest extends WaitlistWebTest {
         mvc.perform(post(path).with(student).with(csrf())).andExpect(status().isConflict());
         mvc.perform(post(READ+"999/read").with(student).with(csrf())).andExpect(status().isNotFound());
     }
+
+    @Test void adminCannotSkipPriority() throws Exception {
+        var admin=user("encargado").roles("ENCARGADO");
+        long first=service.enlist("estudiante",4,start,end);
+        long second=service.enlist("estudiante2",4,start.plusMinutes(10),end);
+        db.update("UPDATE equipment SET state='OPERATIVO' WHERE id=4");
+        try {
+            mvc.perform(get(ADMIN).with(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(first)).andExpect(jsonPath("$[1].id").value(second))
+                .andExpect(jsonPath("$[0].student_name").value("Ana Torres"))
+                .andExpect(jsonPath("$[0].name").value("Generador de funciones"))
+                .andExpect(jsonPath("$[1].username").value("estudiante2"));
+            String convert=ADMIN+"/"+second+"/convert";
+            mvc.perform(post(convert).with(student).with(csrf())).andExpect(status().isForbidden());
+            mvc.perform(post(convert).with(admin).with(csrf())).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message",containsString("prioridad")));
+            mvc.perform(post(ADMIN+"/"+first+"/cancel").with(admin).with(csrf())).andExpect(status().isNoContent());
+            mvc.perform(post(convert).with(admin).with(csrf())).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reservation_id").isNumber()).andExpect(jsonPath("$.status").value("CONVERTIDA"));
+            assertEquals("Convertido desde lista de espera (entrada #"+second+")",
+                db.queryForObject("SELECT reason FROM reservation WHERE username='estudiante2'",String.class));
+            assertEquals("encargado",db.queryForObject("SELECT cancelled_by FROM waitlist_entry WHERE id=?",String.class,first));
+            mvc.perform(post(convert).with(admin).with(csrf())).andExpect(status().isConflict());
+        } finally {
+            db.update("UPDATE equipment SET state='MANTENIMIENTO' WHERE id=4");
+        }
+    }
 }

@@ -108,7 +108,7 @@ Cada casilla se cierra cuando se cumplan sus dependencias, pasen las pruebas ind
   - **Pruebas** Con MockMvc probar POST y GET de entries, cancelación y lectura bajo /api/waitlist. Enviar actor falsificado, id ajeno, fechas inválidas y token ausente.
   - **Cierre** El actor procede de la sesión. Altas devuelven 201, historial 200 y mutaciones sin cuerpo 204. Los errores 400, 401, 403, 404 y 409 respetan el contrato sin filtrar datos.
 
-- [ ] **T10 · Exponer la lista global, cancelación y conversión**
+- [x] **T10 · Exponer la lista global, cancelación y conversión**
 
   - **Requisitos** R3, R5, R7, R12.
   - **Criterios** AC-3.1, AC-3.2, AC-3.3, AC-5.1, AC-5.2, AC-5.3, AC-5.4, AC-7.1, AC-7.2, AC-7.3, AC-7.4, AC-7.5, AC-7.6, AC-7.7, AC-7.8, AC-12.3.

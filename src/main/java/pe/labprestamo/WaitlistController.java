@@ -58,4 +58,22 @@ public class WaitlistController {
     ResponseEntity<?> business(ResponseStatusException ex) {
         return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message",ex.getReason()));
     }
+
+    @GetMapping("/admin/waitlist/entries")
+    public List<Map<String,Object>> all() {
+        return queries.all().stream().map(WaitlistController::fields).toList();
+    }
+
+    @PostMapping("/admin/waitlist/entries/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelAsAdmin(@PathVariable long id, Authentication actor) {
+        service.cancelByAdmin(id,actor.getName());
+    }
+
+    @PostMapping("/admin/waitlist/entries/{id}/convert")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String,Object> convert(@PathVariable long id, Authentication actor) {
+        long reservation=service.convert(id,actor.getName());
+        return Map.of("id",id,"status","CONVERTIDA","reservation_id",reservation);
+    }
 }

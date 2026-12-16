@@ -37,3 +37,5 @@ En dos ejecuciones de `./selenium.sh -B` pasaron 7/8 pruebas de navegador. Selen
 - **T08** · distinguir sesión ausente de rol o CSRF inválidos en la lista. Maven test, 76 pruebas correctas, sin errores ni omisiones. WaitlistSecurityTest.publicAndAnonymous, csrfAndRoles.
 
 - **T09** · usar identidad de sesión y limitar el historial y las acciones al titular. Maven test, 79 pruebas correctas, sin errores ni omisiones. WaitlistControllerTest.sessionOwnsEntry, invalidAndUnknown, notificationOwnerOnly y WaitlistSecurityTest.csrfAndRoles.
+
+- **T10** · separar gestión administrativa y exigir conversión con prioridad. Maven test, 80 pruebas correctas, sin errores ni omisiones. WaitlistControllerTest.adminCannotSkipPriority y WaitlistSecurityTest.csrfAndRoles.
