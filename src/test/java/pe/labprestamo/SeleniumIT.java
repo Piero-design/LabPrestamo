@@ -101,10 +101,17 @@ class SeleniumIT {
 
     @Test @DisplayName("SEL-04 Registro válido RF-05 RF-06")
     void validReservation() {
-        student();reservationForm(LocalDateTime.now().plusDays(1),LocalDateTime.now().plusDays(1).plusHours(1));
+        student();
+        var previousCard=visible("#equipment-cards .card");
+        var start=LocalDateTime.now().plusDays(1);
+        reservationForm(start,start.plusHours(1));
+        wait.until(ExpectedConditions.stalenessOf(previousCard));
         wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("modal")));
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.id("notice"),"Operación guardada."));
-        click("[data-view=mine]");assertTrue(visible("#my-reservations tbody").getText().contains("PENDIENTE"));
+        var mine=wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("[data-view=mine]")));
+        driver.executeScript("arguments[0].click()",mine);
+        wait.withMessage(()->driver.findElement(By.tagName("body")).getText()+" / "+driver.findElement(By.id("notice")).getDomProperty("textContent"))
+            .until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector("#my-reservations tbody"),"PENDIENTE"));
         assertTrue(visible("#my-reservations tbody").getText().contains("Práctica Selenium G09"));
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM reservation",Integer.class));
     }

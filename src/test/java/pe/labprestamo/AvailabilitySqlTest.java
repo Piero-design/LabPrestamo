@@ -15,7 +15,7 @@ abstract class SqlFixture {
  @BeforeEach void prepare() {
   ds=new SingleConnectionDataSource("jdbc:h2:mem:"+UUID.randomUUID(),"sa","",true);
   new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(ds);
-  db=new JdbcTemplate(ds);service=new LabService(db,new AvailabilityPolicy(db));
+  db=new JdbcTemplate(ds);service=new LabService(db,new AvailabilityPolicy(db),null);
   db.update("INSERT INTO app_user VALUES ('ana','test','Ana','ESTUDIANTE')");
   db.update("INSERT INTO equipment(id,code,name,category,state) VALUES (1,'E1','Equipo','Medicion','OPERATIVO')");
  }

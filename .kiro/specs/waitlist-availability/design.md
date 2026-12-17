@@ -3,9 +3,25 @@
 
 La [especificación actualizada](requirements.md) incorpora H-01 a H-03. El [registro de coevolución](evidencias-sdd/fase-II-nivel4.md) conserva la línea base y explica los 60 criterios de los 12 requisitos.
 
-## 1. Arquitectura y responsabilidades
+## Overview
+
+La lista de espera extiende el sistema con alta, consulta y conversión de solicitudes sin modificar la reserva directa. Conserva la arquitectura por capas y el modelo de transacción existente.
+
+**Decisiones clave:**
+
+- **D-01:** Evaluar la condición de turno justo antes de la conversión asistida bajo bloqueo del equipo, impidiendo que una reserva directa se adelante a quien ya tenía prioridad.
+- **D-02:** Usar un único origen H2 con transacciones READ_COMMITTED y bloqueo fila a fila para serializar operaciones concurrentes en el mismo equipo o estudiante, coordinando avisos con cambios del catálogo en la misma transacción para garantizar consistencia y rollback completo.
+- **D-03:** Separar WaitlistNotifier para evitar la dependencia circular del borrador entre WaitlistService y LabService, permitiendo que el primero solo consuma la API pública de disponibilidad de RF-05 y que el segundo llame al notificador tras cambios de estado.
+- **D-04:** Mantener el límite global en la validación de alta, no en las reglas de Spring Security, delegando a las políticas de negocio y conservando el diseño del control de acceso actual.
+- **D-05:** Comparar entradas por fecha de creación del servidor y desempatar por id, obteniendo el turno mediante una consulta de conjunto que enfrenta cada candidata con todas las anteriores superpuestas del mismo equipo en lugar de múltiples lecturas secuenciales.
+- **D-06:** Reutilizar el filtro de ocupación de RF-05 (AvailabilityPolicy) para decidir elegibilidad y autorizar conversión, manteniendo una única lógica de disponibilidad pública.
+- **D-07:** Anexar avisos en PlanningService.alerts con un tipo de alerta nuevo, sin duplicar el controlador y conservando el flujo previo de incidencias.
+
+## Architecture
 
 La interfaz estática usa la sesión de Spring Security y consume JSON. Los controladores validan la forma de la petición y obtienen el actor de la sesión. Los servicios delimitan las transacciones y comparten el mismo origen de datos H2 mediante JdbcTemplate.
+
+**Responsabilidades por componente:**
 
 | Componente | Responsabilidad |
 |---|---|
@@ -19,7 +35,60 @@ La interfaz estática usa la sesión de Spring Security y consume JSON. Los cont
 
 Separar el notificador evita la dependencia circular del borrador. LabService nunca necesita invocar WaitlistService. Los [diagramas de dependencias de nivel 2](evidencias-sdd/fase-II-nivel2.md) muestran los consumidores de cada regla y los puntos de integración.
 
-## 2. Modelo de datos y consultas
+## Components and Interfaces
+
+### WaitlistController
+
+Expone las rutas propias y administrativas con validación de DTO y códigos HTTP apropiados. Obtiene el usuario actual de Spring Security y delega la lógica de negocio a WaitlistService.
+
+**Rutas de estudiante:**
+- `POST /api/waitlist/entries` → alta
+- `GET /api/waitlist/entries` → historial propio
+- `POST /api/waitlist/entries/{id}/cancel` → cancelación propia
+- `POST /api/waitlist/notifications/{id}/read` → lectura de aviso
+
+**Rutas administrativas (ENCARGADO):**
+- `GET /api/admin/waitlist/entries` → historial global
+- `POST /api/admin/waitlist/entries/{id}/cancel` → cancelación administrativa
+- `POST /api/admin/waitlist/entries/{id}/convert` → conversión a reserva
+
+### WaitlistService
+
+Delimita transacciones y coordina alta, consultas, cancelación, conversión y auditoría:
+- `enlist(username, equipmentId, start, end)` → valida, comprueba duplicado y límite, consulta disponibilidad en LabService y registra
+- `findMyEntries(username)` → proyecta historial con turnos
+- `cancelEntry(username, entryId, isSelfCancel)` → marca cancelación y reevalúa avisos si había prioridad
+- `convertToReservation(username, entryId)` → revalida elegibilidad y turno, reserva mediante LabService y marca CONVERTIDA
+- `findAllEntries()` → proyecta historial global
+- `readNotification(username, notificationId)` → marca lectura
+
+### WaitlistNotifier
+
+Recibe una lista de candidatas dentro de la transacción activa. Para cada activa futura, consulta AvailabilityPolicy y compara con anteriores elegibles. Si tiene prioridad e inserta aviso solo cuando no existe otro sin leer para el mismo usuario y equipo. Falla ruidosamente si no hay transacción.
+
+### AvailabilityPolicy
+
+Proporciona la consulta JDBC común de ocupación (RF-05) extraída para ser compartida por LabService y el notificador. Evalúa equipos operativos, reservas bloqueantes y préstamos vencidos abiertos.
+
+### WaitlistQueries
+
+Proyecta entradas, competidores directos, conteos de agregación y avisos:
+- `projectMyEntries(username)` → fila propia con posición
+- `projectAllEntries()` → fila global con nombre de estudiante
+- `countActiveCompetitors(equipmentId, start, end, createdAt, entryId)` → competidoras elegibles anteriores
+- `findPendingNotifications(username)` → avisos sin leer
+- `countActiveByEquipment(equipmentIds, start, end)` → agregación de ocupación para catálogo
+
+### Integración con LabService y PlanningService
+
+**LabService** conserva la lógica de RF-05 y expone:
+- `checkAvailability(equipmentId, start, end)` → booleano público usado por WaitlistService
+- `reserveAndReturnId(username, equipmentId, start, end, reason)` → creación delegada desde conversión con clave generada
+- Tras devolución vencida o cambio de MANTENIMIENTO a OPERATIVO, invoca `WaitlistNotifier.evaluateAndNotify(candidates)`
+
+**PlanningService** conserva su delegación a LabService y agrega avisos propios al resultado de `alerts` con tipo `LISTA_ESPERA`.
+
+## Data Models
 
 Los tipos, tamaños, claves, nulabilidad y restricciones normativas son los de AC-10.1 a AC-10.5. Ambas tablas tienen identidad BIGINT y fecha de creación del servidor. El esquema se amplía con creación condicional de tablas e índices, sin alterar las seis tablas existentes.
 
@@ -43,7 +112,34 @@ Aplicar la comparación por pares en una consulta de conjunto, sin una consulta 
 
 **Disponibilidad.** Para cada equipo contar activas con `starts_at < end` y `ends_at > start` en una agregación agrupada, completando ceros. Intervalos contiguos no se solapan. El conteo del catálogo incluye todas las activas superpuestas aunque aún no sean elegibles. RF-05 bloquea por PENDIENTE, APROBADA o PRESTADO superpuesto y también por préstamo vencido abierto aunque no se cruce. La cola no limita la reserva ordinaria. La conversión sí exige prioridad.
 
-## 3. Contrato REST y seguridad
+## Error Handling
+
+Los errores de validación devuelven 400 con el mensaje literal del criterio. Los conflictos de negocio (duplicado, límite, estado terminal, falta de prioridad, ocupación bloqueante) devuelven 409. Las operaciones que requieren ser titular devuelven 403 cuando el username no coincide. Los recursos inexistentes devuelven 404.
+
+**Mensajes específicos:**
+- Duplicado activo: «Ya tienes una entrada activa para este equipo en este intervalo»
+- Límite global: «Has alcanzado el límite de 5 entradas activas en la lista de espera»
+- Intervalo vencido o iniciado en conversión: «El intervalo solicitado ya comenzó o ha vencido»
+- Equipo en mantenimiento en conversión: «El equipo requiere mantenimiento»
+- Ocupación RF-05 en conversión: «El equipo no está disponible en el intervalo solicitado»
+- Falta de prioridad en conversión: «Otra entrada tiene prioridad para este intervalo»
+- Estado terminal en cancelación o conversión: 409 sin mensaje adicional
+
+Los fallos de escritura en auditoría o avisos propagan la excepción, revierten toda la transacción y devuelven 500. Spring Security resuelve sesión ausente como 401, rol indebido como 403.
+
+## Testing Strategy
+
+La [matriz de nivel 3](evidencias-sdd/fase-II-nivel3.md) vincula cada criterio con un componente y una prueba observable. Son pruebas propuestas, pendientes de ejecución.
+
+**Pruebas unitarias (28):** Usar reloj controlado para límites temporales y H2 real para claves, restricciones, consultas y rollback. Forzar fallos tras insertar la reserva y al escribir un aviso. Comprobar desde otra conexión que no quedan cambios parciales.
+
+**Pruebas de concurrencia (8 SQL):** Usar dos transacciones independientes sincronizadas con barreras. Competir por la quinta plaza en equipos diferentes, repetir un alta idéntica, enfrentar conversión con reserva directa, cancelación y otra conversión parcialmente superpuesta, haciendo llegar primero al solicitante de menor prioridad, y repetir la lectura. Verificar estados finales y número de filas tras ambos commits o reversiones.
+
+**Pruebas de interfaz (6 Selenium):** Probar con MockMvc sesiones de ambos roles, anónimo y CSRF. Recorrer en navegador la primera alta, liberación, lectura, conversión y actualización de las dos vistas.
+
+**Regresión:** Ejecutar la suite existente y JaCoCo. Medir en el entorno local del README con H2 en archivo, un usuario, calentamiento y 30 consultas por vista con 1 000 entradas. Registrar tiempos individuales y máximo. Comparar reservas con G08 bajo carga equivalente o aplicar el umbral alternativo de AC-12.5. Conservar datos y condiciones de cada medición.
+
+## REST Contract and Security
 
 Fechas locales ISO 8601 con la misma precisión en JSON y H2. Se propone devolver listas JSON en consultas, identificadores y estado en creaciones, y cuerpo vacío en 204.
 
@@ -63,7 +159,7 @@ Cada fila propia incluye id, equipment_id, code, name, starts_at, ends_at, statu
 
 Spring Security aplica la regla administrativa existente y una regla explícita de estudiante antes de la regla general. Mantener CSRF en POST. Para rutas protegidas, resolver sesión ausente como 401 incluso si falta el token, mediante tratamiento de acceso denegado que distinga anónimos. Con sesión, token inválido, rol indebido o titular distinto dan 403. Verificar titular antes del estado. Nunca aceptar actor o propietario en el cuerpo. Recurso inexistente da 404, formato o intervalo de alta inválido 400 y conflicto de negocio 409. Conservar los mensajes literales de los AC.
 
-## 4. Transacciones e integración
+## Transactions and Integration
 
 Usar transacciones Spring REQUIRED con aislamiento READ_COMMITTED, sin confirmaciones intermedias. El notificador exige una transacción activa. Los fallos de escritura se propagan y revierten toda la operación, incluida la auditoría. Cada alta, baja o conversión registra en audit_event la acción CREAR_LISTA_ESPERA, CANCELAR_LISTA_ESPERA o CONVERTIR_LISTA_ESPERA, entidad LISTA_ESPERA, id textual, actor real y detalle.
 
@@ -178,13 +274,6 @@ sequenceDiagram
 
 PlanningService.alerts conserva el orden previo y agrega en una sola consulta filtrada por username y read_at nulo los campos id, equipment_name, starts_at, ends_at, created_at, kind y message. El texto almacenado sigue AC-6.3, «El equipo [nombre del equipo] está disponible para el intervalo [starts_at]–[ends_at]. Es tu turno en la lista de espera.». GET nunca modifica el aviso.
 
-## 5. Verificación prevista
-
-La [matriz de nivel 3](evidencias-sdd/fase-II-nivel3.md) vincula cada criterio con un componente y una prueba observable. Son pruebas propuestas, pendientes de ejecución.
-
-- **Dominio y persistencia.** Usar reloj controlado para límites temporales y H2 real para claves, restricciones, consultas y rollback. Forzar fallos tras insertar la reserva y al escribir un aviso. Comprobar desde otra conexión que no quedan cambios parciales.
-- **Concurrencia.** Usar dos transacciones independientes sincronizadas con barreras. Competir por la quinta plaza en equipos diferentes, repetir un alta idéntica, enfrentar conversión con reserva directa, cancelación y otra conversión parcialmente superpuesta, haciendo llegar primero al solicitante de menor prioridad, y repetir la lectura. Verificar estados finales y número de filas tras ambos commits o reversiones.
-- **HTTP e interfaz.** Probar con MockMvc sesiones de ambos roles, anónimo y CSRF. Recorrer en navegador la primera alta, liberación, lectura, conversión y actualización de las dos vistas.
-- **Regresión.** Ejecutar la suite existente y JaCoCo. Medir en el entorno local del README con H2 en archivo, un usuario, calentamiento y 30 consultas por vista con 1 000 entradas. Registrar tiempos individuales y máximo. Comparar reservas con G08 bajo carga equivalente o aplicar el umbral alternativo de AC-12.5. Conservar datos y condiciones de cada medición.
+---
 
 La aprobación de este diseño queda pendiente. No se han definido tareas de implementación.

@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestExecutionListeners(DependencyInjectionTestExecutionListener.class)
 @SpringJUnitConfig(WaitlistDbTest.Config.class)
 abstract class WaitlistDbTest {
-    @Configuration
+    // Registered explicitly by @SpringJUnitConfig. Keep this data source out of application scans.
     @EnableTransactionManagement
     @Import({WaitlistNotifier.class,WaitlistService.class,LabService.class,AvailabilityPolicy.class,WaitlistQueries.class})
     static class Config {

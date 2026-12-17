@@ -52,6 +52,15 @@ Son cuentas académicas públicas en este repositorio. Se crean solo si faltan. 
 
 Para una demostración rápida, reservar desde el minuto siguiente y aprobar antes de ese momento. La entrega se habilita por la regla de negocio cuando el horario haya comenzado.
 
+## Probar la lista de espera
+
+1. Con la cuenta `estudiante`, consulta un intervalo de mañana. Pulsa **Unirse a la lista de espera** en un equipo no disponible. En una instalación nueva, EQ-004 está en mantenimiento.
+2. Abre **Mi lista de espera** y comprueba el turno. En una ventana privada, entra como `encargado` y cambia EQ-004 a OPERATIVO desde **Administrar equipos**.
+3. En la ventana del estudiante, abre **Mis alertas** y marca el aviso como leído. El aviso por sí solo no crea una reserva.
+4. Como encargado, abre **Gestión de lista de espera** y convierte la entrada prioritaria. El estudiante verá la solicitud pendiente en **Mis reservas**.
+
+El recorrido modifica los datos locales. Para probar sin tocar esos datos, ejecuta `./selenium.sh` con Chrome instalado. La suite usa bases aisladas y deja las mediciones en `target/rendimiento.md`.
+
 ## Funcionalidades
 
 - RF-01. Inicio y cierre de sesión.

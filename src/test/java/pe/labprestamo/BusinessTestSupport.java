@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Doble sin conexiones: resultados preparados y registro de escrituras. */
 class BusinessTestSupport {
     final FakeDb db = new FakeDb();
-    final LabService service = new LabService(db,new AvailabilityPolicy(db));
+    final AvailabilityPolicy policy = new AvailabilityPolicy(db);
+    final LabService service = new LabService(db, policy, null);
     final LocalDateTime future = LocalDateTime.now().plusDays(2);
     static class FakeDb extends JdbcTemplate {
         final Deque<List<Map<String,Object>>> rows = new ArrayDeque<>();

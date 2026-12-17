@@ -51,3 +51,24 @@ En mejora-sdd, `./selenium.sh -B` ejecutó 82 pruebas Maven y 11 de navegador (8
 Las pruebas nuevas activan botones visibles y habilitados mediante el DOM de Chrome. Verifican resultados en pantalla y H2, sin certificar la precisión de clics físicos. Se comprobaron controles y textos de las tarjetas del encargado en escritorio y con ancho emulado de 390 px. Se prepararon avisos en H2 para aislar la lectura de la integración de liberaciones prevista en T14.
 
 - **T13** · permitir al encargado resolver turnos y refrescar la lista ante conflictos sin repetir acciones. Maven test, 82 pruebas correctas, sin errores ni omisiones. WaitlistSeleniumIT.administrativeLifecycle y assertFits, dos sesiones, rechazo FIFO, baja concurrente, conversión y limpieza de identidad al salir.
+
+## Cierre de T14 a T18 · 16 de diciembre de 2026
+
+La ejecución final de `./selenium.sh -o -B` con Java 25.0.2, macOS ARM64 y Chrome 159 completó 107 pruebas Surefire, 12 de navegador y una de rendimiento. No hubo fallos, errores ni omisiones. Se conservan las 55 pruebas iniciales y las 8 de navegador de la línea base. Para repetir con descarga de dependencias se puede omitir `-o`.
+
+- **T14**. Se validaron cancelación, rechazo, devolución y reactivación. La prueba de daño prepara un préstamo ya entregado y un intervalo futuro superpuesto. La delegación de PlanningService en LabService mantiene un único disparo.
+- **T15**. Las pruebas con transacciones independientes cubren el quinto cupo, empates, inscripciones, avisos, lecturas, conversiones y cambios durante la espera del bloqueo. Restricciones temporales de H2 fuerzan fallos en aviso, enlace y auditoría. Después se comprueba el estado persistido.
+- **T16**. Dos sesiones de Chrome verifican devolución vencida, aviso, lectura, conversión y reserva pendiente. El recorrido administrativo comprueba prioridad y baja. Se mantienen las limitaciones de clics DOM indicadas en T13.
+- **T17**. Se reprodujo el timeout histórico de SEL-04 en una ejecución intermedia. La espera del reemplazo de la tarjeta tras guardar no bastó. La prueba activa Mis reservas por el DOM tras comprobar que el botón es visible y está habilitado. Este paso no certifica el clic físico. Se conservaron las aserciones de estado, motivo y persistencia. La ejecución final pasó. Chrome emitió un aviso de compatibilidad CDP.
+- **T18**. Se aisló la configuración de datos de las pruebas SQL para evitar que reemplazara la base de la aplicación. Se descartó la medición inicial en memoria. La prueba exige que DATABASE_PATH() devuelva una ruta y conserva [las muestras HTTP](rendimiento.md). G08 no aporta un perfil de carga reproducible ni una línea base de reservas. La comparación usa el umbral alternativo bajo la carga local descrita.
+
+### JaCoCo y revisión de API
+
+| Clase | Líneas cubiertas | Porcentaje |
+|---|---:|---:|
+| LabService | 132/133 | 99,25 % |
+| WaitlistService | 82/85 | 96,47 % |
+
+La configuración evalúa por clase. WaitlistService.Entry se contabiliza aparte con 3/3. Los informes se regeneran en `target/site/jacoco/`. WaitlistService llama a los métodos públicos occupied y reserveAndReturnId. AvailabilityPolicy.blockers concentra RF-05. El bloqueo del equipo precede a la comprobación de prioridad y disponibilidad. La bandeja añade una consulta de pendientes por usuario y el plan H2 usa IDX_WAITLIST_NOTIF_USER.
+
+Las pruebas HTTP verifican sesión, rol, pertenencia y CSRF. Se revisaron los eventos CREAR_LISTA_ESPERA, CANCELAR_LISTA_ESPERA y CONVERTIR_LISTA_ESPERA con actor, entidad LISTA_ESPERA, id textual y detalle. Los fallos transaccionales no dejan eventos ni reservas parciales. Véase la [matriz de resultados](resultados-aceptacion.md).

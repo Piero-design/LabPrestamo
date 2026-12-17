@@ -156,6 +156,7 @@ class WaitlistSeleniumIT {
         click("[data-wait-cancel='"+first+"']");
         text("[data-entry='"+first+"']","CANCELADA");
         text("[data-entry='"+second+"']","Turno 1");
+        assertEquals("estudiante2",db.queryForObject("SELECT username FROM waitlist_notification",String.class));
         click("[data-convert='"+second+"']");
         text("[data-entry='"+second+"']","CONVERTIDA");
         assertTrue(browser.findElements(By.cssSelector(".wait-entry button")).isEmpty());
@@ -163,6 +164,48 @@ class WaitlistSeleniumIT {
         click("#logout");
         visible("#login-form");
         assertTrue(browser.findElements(By.cssSelector(".wait-owner")).isEmpty());
+    }
+
+    @Test void overdueReturnThroughConversion() {
+        db.update("UPDATE equipment SET state='OPERATIVO' WHERE id=4");
+        db.update("""
+            INSERT INTO reservation(equipment_id,username,starts_at,ends_at,reason,status,delivered_at)
+            VALUES (4,'estudiante2',?,?, 'Clase','PRESTADO',?)
+            """,start.minusDays(3),end.minusDays(3),start.minusDays(3));
+        login("estudiante","Estudiante123!");
+        search();
+        click("[data-join='4']");
+        text("#equipment-cards","1 en espera");
+        var student=browser;
+        browser=newBrowser();
+        try {
+            login("encargado","Encargado123!");
+            click("[data-view=manage]");
+            click("[data-action=return]");
+            visible("#modal-form textarea").sendKeys("Conforme");
+            click("#modal-form button[type=submit]");
+            text("#all-reservations","DEVUELTO");
+            var manager=browser;
+            try {
+                browser=student;
+                click("[data-view=alerts]");
+                text("#alerts-list","Es tu turno");
+                click("[data-read]");
+                text("#alerts-list","No tienes alertas");
+            } finally { browser=manager; }
+            click("[data-view=waitlist]");
+            click("[data-convert]");
+            text("#waitlist-rows","CONVERTIDA");
+        } finally {
+            browser.quit();
+            browser=student;
+        }
+        click("[data-view=mine]");
+        text("#my-reservations","PENDIENTE");
+        assertEquals("estudiante",db.queryForObject("""
+            SELECT r.username FROM reservation r JOIN waitlist_entry w ON w.reservation_id=r.id
+            JOIN waitlist_notification n ON n.waitlist_entry_id=w.id WHERE n.read_at IS NOT NULL
+            """,String.class));
     }
 
     void assertFits() {

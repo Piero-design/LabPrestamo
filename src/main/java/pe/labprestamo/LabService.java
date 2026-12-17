@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -14,10 +15,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class LabService {
     private final JdbcTemplate db;
     private final AvailabilityPolicy availability;
+    private final WaitlistNotifier notifier;
 
-    public LabService(JdbcTemplate db, AvailabilityPolicy availability) {
+    public LabService(JdbcTemplate db, AvailabilityPolicy availability,
+                     @Autowired(required=false) WaitlistNotifier notifier) {
         this.db = db;
         this.availability = availability;
+        this.notifier = notifier;
     }
 
     static String required(String value, int max) {
@@ -63,10 +67,14 @@ public class LabService {
         if (id == null) {
             db.update("INSERT INTO equipment(code,name,category,state) VALUES (?,?,?,?)",code,name,category,state);
         } else {
-            one("SELECT * FROM equipment WHERE id=? FOR UPDATE",id);
+            var previous = one("SELECT * FROM equipment WHERE id=? FOR UPDATE",id);
+            String previousState = (String)previous.get("STATE");
             if (state.equals("MANTENIMIENTO") && db.queryForObject("SELECT COUNT(*) FROM reservation WHERE equipment_id=? AND (status='PRESTADO' OR (status IN ('PENDIENTE','APROBADA') AND ends_at>CURRENT_TIMESTAMP))",Integer.class,id)>0)
                 conflict("Cancela o rechaza las reservas vigentes y recibe los préstamos antes de pasar a mantenimiento.");
             db.update("UPDATE equipment SET code=?,name=?,category=?,state=? WHERE id=?",code,name,category,state,id);
+            if (previousState.equals("MANTENIMIENTO") && state.equals("OPERATIVO") && notifier != null) {
+                notifier.reevaluateAll(id);
+            }
         }
     }
 
@@ -115,10 +123,13 @@ public class LabService {
         LocalDateTime start=((Timestamp)row.get("STARTS_AT")).toLocalDateTime();
         LocalDateTime end=((Timestamp)row.get("ENDS_AT")).toLocalDateTime();
         LocalDateTime now=LocalDateTime.now();
+        boolean wasOverdue = false;
+
         if (action.equals("cancel")) {
             if (!username.equals(row.get("USERNAME"))) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Solo puedes cancelar tus reservas.");
             if (!List.of("PENDIENTE","APROBADA").contains(status) || !start.isAfter(now)) conflict("La reserva ya no puede cancelarse.");
             db.update("UPDATE reservation SET status='CANCELADA' WHERE id=?",id);
+            if (notifier != null) notifier.reevaluateInterval(equipmentId, start, end);
             return;
         }
         if (!admin) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta acción requiere el rol encargado.");
@@ -131,6 +142,7 @@ public class LabService {
                     checkAvailability(equipmentId,start,end,id);
                 } else note=required(note,500);
                 db.update("UPDATE reservation SET status=?,decided_by=?,decision_note=? WHERE id=?",action.equals("approve")?"APROBADA":"RECHAZADA",username,note,id);
+                if (action.equals("reject") && notifier != null) notifier.reevaluateInterval(equipmentId, start, end);
             }
             case "deliver" -> {
                 if (!status.equals("APROBADA")) conflict("Solo se entregan reservas aprobadas.");
@@ -141,8 +153,18 @@ public class LabService {
             }
             case "return" -> {
                 if (!status.equals("PRESTADO")) conflict("Solo se reciben préstamos abiertos.");
+                // Capture overdue before changing status
+                wasOverdue = end.isBefore(now);
                 db.update("UPDATE reservation SET status='DEVUELTO',returned_at=?,returned_by=?,final_condition=? WHERE id=?",now,username,required(note,500),id);
-                if (damaged) db.update("UPDATE equipment SET state='MANTENIMIENTO' WHERE id=?",equipmentId);
+                if (damaged) {
+                    db.update("UPDATE equipment SET state='MANTENIMIENTO' WHERE id=?",equipmentId);
+                } else if (notifier != null) {
+                    if (wasOverdue) {
+                        notifier.reevaluateAll(equipmentId);
+                    } else {
+                        notifier.reevaluateInterval(equipmentId, start, end);
+                    }
+                }
             }
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Acción inválida.");
         }
@@ -187,7 +209,9 @@ public class LabService {
     @Transactional
     public void updateMaintenance(long id, String username, String status, String resolution) {
         var original = one("SELECT equipment_id FROM maintenance_ticket WHERE id=?",id);
-        one("SELECT id FROM equipment WHERE id=? FOR UPDATE",original.get("EQUIPMENT_ID"));
+        long equipmentId = ((Number)original.get("EQUIPMENT_ID")).longValue();
+        var equipment = one("SELECT * FROM equipment WHERE id=? FOR UPDATE",equipmentId);
+        String previousState = (String)equipment.get("STATE");
         var ticket = one("SELECT * FROM maintenance_ticket WHERE id=? FOR UPDATE",id);
         if ("RESUELTO".equals(ticket.get("STATUS"))) conflict("La incidencia ya está resuelta; registra una nueva si corresponde.");
         if (!List.of("ABIERTO","EN_PROCESO","RESUELTO").contains(status == null ? "" : status))
@@ -195,9 +219,13 @@ public class LabService {
         if (status.equals("RESUELTO")) {
             resolution = required(resolution,1000);
             db.update("UPDATE maintenance_ticket SET status=?,resolution=?,closed_at=CURRENT_TIMESTAMP WHERE id=?",status,resolution,id);
-            long equipmentId = ((Number)ticket.get("EQUIPMENT_ID")).longValue();
             int open = db.queryForObject("SELECT COUNT(*) FROM maintenance_ticket WHERE equipment_id=? AND id<>? AND status<>'RESUELTO'",Integer.class,equipmentId,id);
-            if (open == 0) db.update("UPDATE equipment SET state='OPERATIVO' WHERE id=?",equipmentId);
+            if (open == 0) {
+                db.update("UPDATE equipment SET state='OPERATIVO' WHERE id=?",equipmentId);
+                if (previousState.equals("MANTENIMIENTO") && notifier != null) {
+                    notifier.reevaluateAll(equipmentId);
+                }
+            }
         } else db.update("UPDATE maintenance_ticket SET status=? WHERE id=?",status,id);
         audit(username,"ACTUALIZAR_INCIDENCIA","INCIDENCIA",id,status);
     }
